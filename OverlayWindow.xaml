@@ -4,18 +4,18 @@
         Title="PC Pulse overlay" WindowStyle="None" AllowsTransparency="True" Background="Transparent"
         Topmost="True" ShowInTaskbar="False" ShowActivated="False" SizeToContent="WidthAndHeight" ResizeMode="NoResize"
         UseLayoutRounding="True">
-    <Border Background="#D90E1014" CornerRadius="8" Padding="12,6" BorderBrush="#33FFFFFF" BorderThickness="1"
+    <Border Background="#E6050505" CornerRadius="8" Padding="12,6" BorderBrush="#553A332C" BorderThickness="1"
             ToolTip="Drag to move · right-click to close" Cursor="SizeAll">
         <StackPanel Orientation="Horizontal" TextElement.FontFamily="Cascadia Mono, Consolas" TextElement.FontSize="13">
-            <TextBlock Text="CPU " Foreground="#8B93A1"/>
-            <TextBlock x:Name="Cpu" Foreground="#4F8CFF" Margin="0,0,14,0" Text="–"/>
-            <TextBlock Text="RAM " Foreground="#8B93A1"/>
-            <TextBlock x:Name="Ram" Foreground="#A27BFF" Margin="0,0,14,0" Text="–"/>
-            <TextBlock Text="GPU " Foreground="#8B93A1"/>
-            <TextBlock x:Name="Gpu" Foreground="#3DD68C" Margin="0,0,14,0" Text="–"/>
-            <TextBlock x:Name="Temp" Foreground="#3DD68C" Margin="0,0,14,0"/>
-            <TextBlock Text="PING " Foreground="#8B93A1"/>
-            <TextBlock x:Name="Ping" Foreground="#FF6FA8" Text="–"/>
+            <TextBlock Text="CPU " Foreground="#9A9084"/>
+            <TextBlock x:Name="Cpu" Foreground="#C2AE8E" Margin="0,0,14,0" Text="–"/>
+            <TextBlock Text="RAM " Foreground="#9A9084"/>
+            <TextBlock x:Name="Ram" Foreground="#A98BBF" Margin="0,0,14,0" Text="–"/>
+            <TextBlock Text="GPU " Foreground="#9A9084"/>
+            <TextBlock x:Name="Gpu" Foreground="#8FB573" Margin="0,0,14,0" Text="–"/>
+            <TextBlock x:Name="Temp" Foreground="#8FB573" Margin="0,0,14,0"/>
+            <TextBlock Text="PING " Foreground="#9A9084"/>
+            <TextBlock x:Name="Ping" Foreground="#ECE6DA" Text="–"/>
         </StackPanel>
     </Border>
 </Window>

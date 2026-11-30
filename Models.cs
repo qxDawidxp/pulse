@@ -236,13 +236,20 @@ public static class Theme
         return b;
     }
 
-    public static readonly SolidColorBrush Blue = B("#4F8CFF"), Purple = B("#A27BFF"), Green = B("#3DD68C"),
-        Amber = B("#F5B841"), Teal = B("#2EC4B6"), Pink = B("#FF6FA8"), Red = B("#F0605D"), Sub = B("#8B93A1");
+    // Names kept from the first theme; colours now follow the bronze/bone artwork.
+    public static readonly SolidColorBrush Blue = B("#C2AE8E"),   // bone (CPU, info)
+        Purple = B("#A98BBF"),                                     // amethyst (RAM)
+        Green = B("#8FB573"),                                      // sage (GPU, good)
+        Amber = B("#D9A441"),                                      // bronze (disk, warnings)
+        Teal = B("#82A5B8"),                                       // steel (network)
+        Pink = B("#ECE6DA"),                                       // bone white (ping)
+        Red = B("#C8463E"),                                        // crimson (problems)
+        Sub = B("#9A9084");
 
-    public static readonly SolidColorBrush Heat0 = Brushes.Transparent, Heat1 = B("#22F5B841"), Heat2 = B("#44F59B41"), Heat3 = B("#66F0605D");
+    public static readonly SolidColorBrush Heat0 = Brushes.Transparent, Heat1 = B("#26C2AE8E"), Heat2 = B("#44D9A441"), Heat3 = B("#66C8463E");
 
-    public static readonly SolidColorBrush BadBg = B("#1FF0605D"), BadLine = B("#55F0605D"),
-        WarnBg = B("#1FF5B841"), WarnLine = B("#55F5B841"), GoodBg = B("#1F3DD68C"), GoodLine = B("#553DD68C");
+    public static readonly SolidColorBrush BadBg = B("#33280C0A"), BadLine = B("#77C8463E"),
+        WarnBg = B("#33291E08"), WarnLine = B("#66D9A441"), GoodBg = B("#33152010"), GoodLine = B("#558FB573");
 
     public static Brush Heat(double v, double a, double b, double c) => v >= c ? Heat3 : v >= b ? Heat2 : v >= a ? Heat1 : Heat0;
 }

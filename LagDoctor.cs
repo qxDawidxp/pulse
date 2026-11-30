@@ -212,6 +212,23 @@ public static class LagDoctor
             });
         }
 
+        // ---------- Disk space ----------
+        try
+        {
+            var sys = new DriveInfo(System.IO.Path.GetPathRoot(Environment.SystemDirectory)!);
+            double freePct = 100.0 * sys.AvailableFreeSpace / sys.TotalSize;
+            if (freePct < 10)
+                f.Add(new Finding
+                {
+                    Severity = freePct < 5 ? Sev.Critical : Sev.Warning,
+                    Title = $"Drive {sys.Name.TrimEnd('\\')} is almost full",
+                    Detail = $"Only {Fmt.Bytes(sys.AvailableFreeSpace)} free ({freePct:0}%). Windows needs free space for its page file and updates, and games stutter when it runs out.",
+                    ActionLabel = "Find what's using it",
+                    ActionKey = "storage",
+                });
+        }
+        catch { }
+
         // ---------- Network ----------
         var pg = last.Ping;
         if (pg.Count >= 5)

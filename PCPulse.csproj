@@ -12,6 +12,13 @@
     <Product>PC Pulse</Product>
     <Description>A friendlier Task Manager with a lag doctor and game boost.</Description>
     <NoWarn>$(NoWarn);CS8618;CA1416</NoWarn>
+    <ApplicationIcon>Assets\app.ico</ApplicationIcon>
   </PropertyGroup>
+
+  <ItemGroup>
+    <Resource Include="Assets\background.png" />
+    <Resource Include="Assets\seal.png" />
+    <Resource Include="Assets\app.ico" />
+  </ItemGroup>
 
 </Project>

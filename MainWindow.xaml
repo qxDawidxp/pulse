@@ -5,7 +5,7 @@
         Title="PC Pulse" Width="1320" Height="840" MinWidth="1040" MinHeight="660"
         Background="{StaticResource BgBrush}" Foreground="{StaticResource TextBrush}"
         FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="13"
-        WindowStartupLocation="CenterScreen" UseLayoutRounding="True">
+        WindowStartupLocation="CenterScreen" UseLayoutRounding="True" Icon="Assets/app.ico">
     <Grid Background="{StaticResource BgBrush}">
         <Grid.ColumnDefinitions>
             <ColumnDefinition Width="210"/>
@@ -13,14 +13,15 @@
         </Grid.ColumnDefinitions>
 
         <!-- ============ Sidebar ============ -->
-        <Border Background="{StaticResource PanelBrush}" BorderBrush="{StaticResource LineBrush}" BorderThickness="0,0,1,0">
+        <Border Background="{StaticResource SolidPanelBrush}" BorderBrush="{StaticResource LineBrush}" BorderThickness="0,0,1,0">
             <DockPanel Margin="12,18">
-                <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="6,0,0,24">
-                    <Border Width="32" Height="32" CornerRadius="9" Background="{StaticResource AccentBrush}">
-                        <TextBlock Text="&#xE9D9;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Foreground="White" FontSize="16"
-                                   HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                    </Border>
-                    <TextBlock Text="PC Pulse" FontSize="19" FontWeight="SemiBold" Margin="10,0,0,0" VerticalAlignment="Center"/>
+                <StackPanel DockPanel.Dock="Top" Margin="0,0,0,22">
+                    <Grid Width="112" Height="112" HorizontalAlignment="Center">
+                        <Ellipse Fill="#000000" Stroke="#3A332C" StrokeThickness="1"/>
+                        <Image Source="Assets/seal.png" Margin="3" RenderOptions.BitmapScalingMode="HighQuality"/>
+                    </Grid>
+                    <TextBlock Text="PC PULSE" FontFamily="Georgia" FontSize="20" Foreground="#F2EBDD" HorizontalAlignment="Center" Margin="0,12,0,0"/>
+                    <Rectangle Height="1" Fill="{StaticResource LineBrush}" Margin="18,12,18,0"/>
                 </StackPanel>
 
                 <StackPanel DockPanel.Dock="Bottom">
@@ -44,6 +45,9 @@
                     <RadioButton x:Name="NavBoost" Style="{StaticResource NavButton}" GroupName="nav" Tag="Boost" Checked="Nav_Checked">
                         <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE7FC;" Style="{StaticResource Icon}"/><TextBlock Text="Game Boost"/></StackPanel>
                     </RadioButton>
+                    <RadioButton x:Name="NavStorage" Style="{StaticResource NavButton}" GroupName="nav" Tag="Storage" Checked="Nav_Checked">
+                        <StackPanel Orientation="Horizontal"><TextBlock Text="&#xEDA2;" Style="{StaticResource Icon}"/><TextBlock Text="Storage"/></StackPanel>
+                    </RadioButton>
                     <RadioButton x:Name="NavStartup" Style="{StaticResource NavButton}" GroupName="nav" Tag="Startup" Checked="Nav_Checked">
                         <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE7E8;" Style="{StaticResource Icon}"/><TextBlock Text="Startup apps"/></StackPanel>
                     </RadioButton>
@@ -52,7 +56,21 @@
         </Border>
 
         <!-- ============ Pages ============ -->
-        <Grid Grid.Column="1">
+        <Grid Grid.Column="1" ClipToBounds="True">
+            <!-- Background art: anchored right, faded into black on the left, with crisp scanlines on top -->
+            <Image Source="Assets/background.png" Stretch="Uniform" HorizontalAlignment="Right" VerticalAlignment="Bottom"
+                   Opacity="1" RenderOptions.BitmapScalingMode="HighQuality" IsHitTestVisible="False"/>
+            <Rectangle IsHitTestVisible="False">
+                <Rectangle.Fill>
+                    <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                        <GradientStop Color="#F0030303" Offset="0"/>
+                        <GradientStop Color="#90030303" Offset="0.3"/>
+                        <GradientStop Color="#20030303" Offset="0.65"/>
+                        <GradientStop Color="#00030303" Offset="1"/>
+                    </LinearGradientBrush>
+                </Rectangle.Fill>
+            </Rectangle>
+            <Rectangle Fill="{StaticResource Scanlines}" Opacity="0.55" IsHitTestVisible="False"/>
 
             <!-- Overview -->
             <Grid x:Name="PageOverview" Margin="14,18,14,16">
@@ -324,6 +342,218 @@
                     </StackPanel>
                 </ScrollViewer>
             </Grid>
+
+            <!-- Storage -->
+            <DockPanel x:Name="PageStorage" Visibility="Collapsed" Margin="20,18,20,16">
+                <DockPanel DockPanel.Dock="Top" Margin="0,0,0,12" LastChildFill="False">
+                    <StackPanel>
+                        <TextBlock Text="Storage" Style="{StaticResource PageTitle}"/>
+                        <TextBlock Text="See exactly what's filling your drives: every app and game, every folder, every big file." Foreground="{StaticResource SubBrush}" Margin="0,4,0,0"/>
+                    </StackPanel>
+                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                        <RadioButton x:Name="StTabApps" Style="{StaticResource TabPill}" GroupName="st" Tag="Apps" IsChecked="True" Checked="StorageTab_Checked" Content="Apps &amp; games"/>
+                        <RadioButton x:Name="StTabExplore" Style="{StaticResource TabPill}" GroupName="st" Tag="Explore" Checked="StorageTab_Checked" Content="Explore drive"/>
+                        <RadioButton x:Name="StTabClean" Style="{StaticResource TabPill}" GroupName="st" Tag="Clean" Checked="StorageTab_Checked" Content="Cleanup"/>
+                    </StackPanel>
+                </DockPanel>
+
+                <ItemsControl x:Name="DrivesList" DockPanel.Dock="Top" Margin="0,0,0,12">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Border Style="{StaticResource Card}" Margin="0,0,10,0" Padding="14,10" Width="262">
+                                <StackPanel>
+                                    <DockPanel>
+                                        <TextBlock DockPanel.Dock="Right" Text="{Binding UsedPct, StringFormat={}{0:0}%}" Foreground="{StaticResource SubBrush}"/>
+                                        <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                                    </DockPanel>
+                                    <Grid Margin="0,8,0,6" Width="230" HorizontalAlignment="Left">
+                                        <Border Height="6" CornerRadius="3" Background="{StaticResource Panel2Brush}"/>
+                                        <Border Height="6" CornerRadius="3" Background="{Binding BarBrush}" Width="{Binding BarWidth}" HorizontalAlignment="Left"/>
+                                    </Grid>
+                                    <TextBlock Text="{Binding Detail}" Foreground="{StaticResource SubBrush}" FontSize="12"/>
+                                </StackPanel>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+
+                <Grid>
+                    <!-- Apps & games -->
+                    <DockPanel x:Name="StApps">
+                        <DockPanel DockPanel.Dock="Top" Margin="0,0,0,10" LastChildFill="False">
+                            <Grid Width="260">
+                                <TextBox x:Name="AppSearch" TextChanged="AppFilter_Changed"/>
+                                <TextBlock x:Name="AppSearchHint" Text="Search apps and games…" Foreground="{StaticResource SubBrush}" Margin="11,0,0,0" VerticalAlignment="Center" IsHitTestVisible="False"/>
+                            </Grid>
+                            <ComboBox x:Name="AppKind" Width="150" Margin="10,0,0,0" SelectionChanged="AppFilter_Changed" SelectedIndex="0">
+                                <ComboBoxItem Content="Everything"/>
+                                <ComboBoxItem Content="Games only"/>
+                                <ComboBoxItem Content="Apps only"/>
+                            </ComboBox>
+                            <Button DockPanel.Dock="Right" Content="Uninstall" Style="{StaticResource DangerButton}" Click="AppUninstall_Click" Margin="8,0,0,0"/>
+                            <Button DockPanel.Dock="Right" Content="Open folder" Click="AppOpen_Click"/>
+                        </DockPanel>
+                        <TextBlock DockPanel.Dock="Bottom" x:Name="AppStatus" Foreground="{StaticResource SubBrush}" Margin="4,10,0,0" TextWrapping="Wrap"/>
+                        <Border Style="{StaticResource Card}" Padding="2" Margin="0">
+                            <DataGrid x:Name="AppGrid" MouseDoubleClick="AppOpen_Click">
+                                <DataGrid.Columns>
+                                    <DataGridTemplateColumn Header="Name" SortMemberPath="Name" Width="*" MinWidth="260">
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="10,0">
+                                                    <Image Source="{Binding Icon}" Width="16" Height="16" Margin="0,0,10,0" RenderOptions.BitmapScalingMode="HighQuality"/>
+                                                    <TextBlock Text="{Binding Name}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                                    <TextBlock Text="{Binding Publisher}" Foreground="{StaticResource SubBrush}" FontSize="12" Margin="10,0,0,0" VerticalAlignment="Center"/>
+                                                </StackPanel>
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
+                                    <DataGridTextColumn Header="Type" Binding="{Binding Source}" Width="70" ElementStyle="{StaticResource SubCellText}"/>
+                                    <DataGridTextColumn x:Name="AppSizeCol" Header="Size" Binding="{Binding SizeText}" SortMemberPath="Size" Width="95" HeaderStyle="{StaticResource NumHeader}" ElementStyle="{StaticResource HeatCell}" SortDirection="Descending"/>
+                                    <DataGridTextColumn Header="Installed / updated" Binding="{Binding InstalledText}" SortMemberPath="Installed" Width="140" ElementStyle="{StaticResource SubCellText}"/>
+                                    <DataGridTextColumn Header="Folder" Binding="{Binding FolderText}" Width="2*" ElementStyle="{StaticResource SubCellText}"/>
+                                </DataGrid.Columns>
+                            </DataGrid>
+                        </Border>
+                    </DockPanel>
+
+                    <!-- Explore drive -->
+                    <Grid x:Name="StExplore" Visibility="Collapsed">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="400"/>
+                        </Grid.ColumnDefinitions>
+                        <DockPanel Margin="0,0,14,0">
+                            <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8" LastChildFill="True">
+                                <ComboBox x:Name="ScanDrive" Width="200"/>
+                                <Button x:Name="ScanBtn" Content="Scan drive" Style="{StaticResource AccentButton}" Click="Scan_Click" Margin="8,0,0,0"/>
+                                <TextBlock x:Name="ScanStatus" Foreground="{StaticResource SubBrush}" VerticalAlignment="Center" Margin="12,0,0,0" TextTrimming="CharacterEllipsis"
+                                           Text="Pick a drive and press Scan. A full drive takes around 10–60 seconds."/>
+                            </DockPanel>
+                            <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+                                <Button x:Name="UpBtn" Content="↑  Up" Click="DirUp_Click" IsEnabled="False" Padding="12,5"/>
+                                <Button DockPanel.Dock="Right" Content="Open in Explorer" Click="DirOpen_Click" Padding="12,5"/>
+                                <TextBlock x:Name="CrumbText" VerticalAlignment="Center" Margin="12,0" TextTrimming="CharacterEllipsis" FontWeight="SemiBold"/>
+                            </DockPanel>
+                            <Border Style="{StaticResource Card}" Padding="2" Margin="0">
+                                <DataGrid x:Name="DirGrid" MouseDoubleClick="DirGrid_DoubleClick">
+                                    <DataGrid.Columns>
+                                        <DataGridTemplateColumn Header="Folder (double-click to open)" SortMemberPath="Name" Width="*" MinWidth="200">
+                                            <DataGridTemplateColumn.CellTemplate>
+                                                <DataTemplate>
+                                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="10,0">
+                                                        <TextBlock Text="{Binding Glyph}" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Foreground="{StaticResource AccentBrush}" Margin="0,0,10,0" VerticalAlignment="Center"/>
+                                                        <TextBlock Text="{Binding Name}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                                    </StackPanel>
+                                                </DataTemplate>
+                                            </DataGridTemplateColumn.CellTemplate>
+                                        </DataGridTemplateColumn>
+                                        <DataGridTemplateColumn Header="" Width="176" SortMemberPath="Size">
+                                            <DataGridTemplateColumn.CellTemplate>
+                                                <DataTemplate>
+                                                    <Grid VerticalAlignment="Center" Margin="8,0" Width="160" HorizontalAlignment="Left">
+                                                        <Border Height="8" CornerRadius="2" Background="{StaticResource Panel2Brush}"/>
+                                                        <Border Height="8" CornerRadius="2" Background="{StaticResource AccentBrush}" Width="{Binding BarWidth}" HorizontalAlignment="Left"/>
+                                                    </Grid>
+                                                </DataTemplate>
+                                            </DataGridTemplateColumn.CellTemplate>
+                                        </DataGridTemplateColumn>
+                                        <DataGridTextColumn Header="Size" Binding="{Binding SizeText}" SortMemberPath="Size" Width="90" HeaderStyle="{StaticResource NumHeader}" ElementStyle="{StaticResource HeatCell}"/>
+                                        <DataGridTextColumn Header="%" Binding="{Binding PctText}" SortMemberPath="Pct" Width="65" HeaderStyle="{StaticResource NumHeader}" ElementStyle="{StaticResource HeatCell}"/>
+                                        <DataGridTextColumn Header="Files" Binding="{Binding FilesText}" SortMemberPath="Files" Width="90" HeaderStyle="{StaticResource NumHeader}" ElementStyle="{StaticResource HeatCell}"/>
+                                    </DataGrid.Columns>
+                                </DataGrid>
+                            </Border>
+                        </DockPanel>
+                        <Grid Grid.Column="1">
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="3*"/>
+                                <RowDefinition Height="2*"/>
+                            </Grid.RowDefinitions>
+                            <Border Style="{StaticResource Card}" Padding="12,10">
+                                <DockPanel>
+                                    <TextBlock DockPanel.Dock="Top" Text="BIGGEST FILES ON THE DRIVE  ·  double-click to show" Style="{StaticResource CardTitle}"/>
+                                    <DataGrid x:Name="BigGrid" HeadersVisibility="None" RowHeight="40" MouseDoubleClick="BigFile_DoubleClick">
+                                        <DataGrid.Columns>
+                                            <DataGridTemplateColumn Width="*">
+                                                <DataGridTemplateColumn.CellTemplate>
+                                                    <DataTemplate>
+                                                        <StackPanel VerticalAlignment="Center" Margin="4,0">
+                                                            <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis"/>
+                                                            <TextBlock Text="{Binding Folder}" Foreground="{StaticResource SubBrush}" FontSize="11.5" TextTrimming="CharacterEllipsis"/>
+                                                        </StackPanel>
+                                                    </DataTemplate>
+                                                </DataGridTemplateColumn.CellTemplate>
+                                            </DataGridTemplateColumn>
+                                            <DataGridTextColumn Binding="{Binding SizeText}" Width="80" ElementStyle="{StaticResource HeatCell}"/>
+                                        </DataGrid.Columns>
+                                    </DataGrid>
+                                </DockPanel>
+                            </Border>
+                            <Border Grid.Row="1" Style="{StaticResource Card}" Padding="12,10" Margin="0">
+                                <DockPanel>
+                                    <TextBlock DockPanel.Dock="Top" Text="SPACE BY FILE TYPE" Style="{StaticResource CardTitle}"/>
+                                    <ScrollViewer VerticalScrollBarVisibility="Auto">
+                                        <ItemsControl x:Name="TypesList">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate>
+                                                    <Grid Margin="0,3">
+                                                        <Grid.ColumnDefinitions>
+                                                            <ColumnDefinition Width="110"/>
+                                                            <ColumnDefinition Width="*"/>
+                                                            <ColumnDefinition Width="75"/>
+                                                        </Grid.ColumnDefinitions>
+                                                        <TextBlock Text="{Binding Ext}" TextTrimming="CharacterEllipsis"/>
+                                                        <Grid Grid.Column="1" VerticalAlignment="Center" Margin="6,0">
+                                                            <Border Height="6" CornerRadius="2" Background="{StaticResource Panel2Brush}"/>
+                                                            <Border Height="6" CornerRadius="2" Background="{StaticResource AccentBrush}" Width="{Binding BarWidth}" HorizontalAlignment="Left"/>
+                                                        </Grid>
+                                                        <TextBlock Grid.Column="2" Text="{Binding SizeText}" TextAlignment="Right"/>
+                                                    </Grid>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </ScrollViewer>
+                                </DockPanel>
+                            </Border>
+                        </Grid>
+                    </Grid>
+
+                    <!-- Cleanup -->
+                    <DockPanel x:Name="StClean" Visibility="Collapsed">
+                        <DockPanel DockPanel.Dock="Top" Margin="0,0,0,10" LastChildFill="False">
+                            <TextBlock x:Name="CleanStatus" VerticalAlignment="Center" FontWeight="SemiBold"/>
+                            <Button DockPanel.Dock="Right" Content="Measure again" Click="CleanRefresh_Click"/>
+                        </DockPanel>
+                        <ScrollViewer VerticalScrollBarVisibility="Auto">
+                            <ItemsControl x:Name="CleanList">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border Style="{StaticResource Card}" Margin="0,0,8,8" Padding="16,12">
+                                            <DockPanel>
+                                                <Button DockPanel.Dock="Right" Content="Clean" Style="{StaticResource AccentButton}" Tag="{Binding}" Click="CleanItem_Click"
+                                                        Visibility="{Binding CleanVisibility}" Margin="8,0,0,0" VerticalAlignment="Center" Width="80"/>
+                                                <Button DockPanel.Dock="Right" Content="Open" Tag="{Binding}" Click="CleanOpen_Click" Margin="8,0,0,0" VerticalAlignment="Center" Width="70"/>
+                                                <TextBlock DockPanel.Dock="Right" Text="{Binding SizeText}" FontSize="17" FontWeight="SemiBold" VerticalAlignment="Center" Margin="12,0,4,0" MinWidth="90" TextAlignment="Right"/>
+                                                <StackPanel>
+                                                    <StackPanel Orientation="Horizontal">
+                                                        <TextBlock Text="{Binding Name}" FontSize="14.5" FontWeight="SemiBold"/>
+                                                        <TextBlock Text="{Binding Tag2}" Foreground="{StaticResource WarnBrush}" FontSize="11.5" Margin="10,0,0,0" VerticalAlignment="Center"/>
+                                                    </StackPanel>
+                                                    <TextBlock Text="{Binding Description}" Foreground="{StaticResource SubBrush}" TextWrapping="Wrap" Margin="0,4,0,0"/>
+                                                </StackPanel>
+                                            </DockPanel>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </ScrollViewer>
+                    </DockPanel>
+                </Grid>
+            </DockPanel>
 
             <!-- Startup -->
             <DockPanel x:Name="PageStartup" Visibility="Collapsed" Margin="20,18,20,16">

@@ -119,10 +119,18 @@ public partial class MainWindow : Window
         var after = int.TryParse(Arg("--after"), out var a) ? a : 8;
         var nav = new Dictionary<string, RadioButton>
         {
-            ["Overview"] = NavOverview, ["Processes"] = NavProcesses, ["Doctor"] = NavDoctor, ["Boost"] = NavBoost, ["Startup"] = NavStartup,
+            ["Overview"] = NavOverview, ["Processes"] = NavProcesses, ["Doctor"] = NavDoctor, ["Boost"] = NavBoost, ["Storage"] = NavStorage, ["Startup"] = NavStartup,
         };
         await Task.Delay(1500);
         if (nav.TryGetValue(page, out var rb)) rb.IsChecked = true;
+        var sub = Arg("--sub");
+        if (sub == "Explore") StTabExplore.IsChecked = true;
+        if (sub == "Clean") StTabClean.IsChecked = true;
+        if (Arg("--scan") is { } scanDrive)
+        {
+            ScanDrive.SelectedItem = (ScanDrive.ItemsSource as List<DriveRow>)?.FirstOrDefault(d => d.Letter.StartsWith(scanDrive, StringComparison.OrdinalIgnoreCase));
+            await StartScanAsync();
+        }
         await Task.Delay(after * 1000);
         if (page == "Doctor") UpdateDoctor();
         await Task.Delay(300);
@@ -144,7 +152,7 @@ public partial class MainWindow : Window
             var hwnd = new WindowInteropHelper(this).Handle;
             int on = 1;
             Native.DwmSetWindowAttribute(hwnd, 20, ref on, 4);
-            int caption = 0x0014100E; // BGR of #0E1014
+            int caption = 0x00030303; // BGR of #030303
             Native.DwmSetWindowAttribute(hwnd, 35, ref caption, 4);
         }
         catch { }
@@ -503,6 +511,7 @@ public partial class MainWindow : Window
         {
             case "boost": NavBoost.IsChecked = true; break;
             case "processes": NavProcesses.IsChecked = true; break;
+            case "storage": NavStorage.IsChecked = true; break;
             case "kill" when f.Target is { } t:
                 if (MessageBox.Show($"End {t.Display}?\n\nIt frees the leaked memory right away. You can start it again afterwards (it may also restart by itself).",
                         "End app", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
@@ -775,6 +784,7 @@ public partial class MainWindow : Window
         PageProcesses.Visibility = page == "Processes" ? Visibility.Visible : Visibility.Collapsed;
         PageDoctor.Visibility = page == "Doctor" ? Visibility.Visible : Visibility.Collapsed;
         PageBoost.Visibility = page == "Boost" ? Visibility.Visible : Visibility.Collapsed;
+        PageStorage.Visibility = page == "Storage" ? Visibility.Visible : Visibility.Collapsed;
         PageStartup.Visibility = page == "Startup" ? Visibility.Visible : Visibility.Collapsed;
 
         switch (page)
@@ -785,6 +795,7 @@ public partial class MainWindow : Window
                 UpdateBoost(true);
                 ShowPowerPlans(await Task.Run(PowerPlans.List));
                 break;
+            case "Storage": ShowStorage(); break;
             case "Startup": LoadStartup(); break;
         }
     }

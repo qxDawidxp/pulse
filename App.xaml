@@ -3,17 +3,32 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              StartupUri="MainWindow.xaml">
     <Application.Resources>
-        <SolidColorBrush x:Key="BgBrush" Color="#0E1014"/>
-        <SolidColorBrush x:Key="PanelBrush" Color="#161A21"/>
-        <SolidColorBrush x:Key="Panel2Brush" Color="#1E232C"/>
-        <SolidColorBrush x:Key="HoverBrush" Color="#272D38"/>
-        <SolidColorBrush x:Key="LineBrush" Color="#262C36"/>
-        <SolidColorBrush x:Key="TextBrush" Color="#E6E9EF"/>
-        <SolidColorBrush x:Key="SubBrush" Color="#8B93A1"/>
-        <SolidColorBrush x:Key="AccentBrush" Color="#4F8CFF"/>
-        <SolidColorBrush x:Key="GoodBrush" Color="#3DD68C"/>
-        <SolidColorBrush x:Key="WarnBrush" Color="#F5B841"/>
-        <SolidColorBrush x:Key="BadBrush" Color="#F0605D"/>
+        <!-- Palette taken from the background art: pitch black, sepia bronze and bone white -->
+        <SolidColorBrush x:Key="BgBrush" Color="#030303"/>
+        <SolidColorBrush x:Key="SolidPanelBrush" Color="#0E0D0C"/>
+        <SolidColorBrush x:Key="PanelBrush" Color="#A60C0B0A"/>
+        <SolidColorBrush x:Key="Panel2Brush" Color="#1A1816"/>
+        <SolidColorBrush x:Key="HoverBrush" Color="#26221E"/>
+        <SolidColorBrush x:Key="LineBrush" Color="#2C2723"/>
+        <SolidColorBrush x:Key="TextBrush" Color="#ECE6DA"/>
+        <SolidColorBrush x:Key="SubBrush" Color="#9A9084"/>
+        <SolidColorBrush x:Key="AccentBrush" Color="#C2AE8E"/>
+        <SolidColorBrush x:Key="AccentTextBrush" Color="#14110E"/>
+        <SolidColorBrush x:Key="SelectBrush" Color="#33C2AE8E"/>
+        <SolidColorBrush x:Key="GoodBrush" Color="#8FB573"/>
+        <SolidColorBrush x:Key="WarnBrush" Color="#D9A441"/>
+        <SolidColorBrush x:Key="BadBrush" Color="#C8463E"/>
+
+        <!-- CRT scanlines like the artwork -->
+        <DrawingBrush x:Key="Scanlines" TileMode="Tile" Viewport="0,0,1,3" ViewportUnits="Absolute" Stretch="None">
+            <DrawingBrush.Drawing>
+                <GeometryDrawing Brush="#000000">
+                    <GeometryDrawing.Geometry>
+                        <RectangleGeometry Rect="0,0,1,1"/>
+                    </GeometryDrawing.Geometry>
+                </GeometryDrawing>
+            </DrawingBrush.Drawing>
+        </DrawingBrush>
 
         <!-- Buttons -->
         <Style TargetType="Button">
@@ -49,13 +64,13 @@
         <Style x:Key="AccentButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
             <Setter Property="Background" Value="{StaticResource AccentBrush}"/>
             <Setter Property="BorderBrush" Value="{StaticResource AccentBrush}"/>
-            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="Foreground" Value="{StaticResource AccentTextBrush}"/>
             <Setter Property="FontWeight" Value="SemiBold"/>
         </Style>
         <Style x:Key="DangerButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
-            <Setter Property="Background" Value="#33F0605D"/>
-            <Setter Property="BorderBrush" Value="#66F0605D"/>
-            <Setter Property="Foreground" Value="#FFB3B1"/>
+            <Setter Property="Background" Value="#33C8463E"/>
+            <Setter Property="BorderBrush" Value="#77C8463E"/>
+            <Setter Property="Foreground" Value="#F0B8B0"/>
             <Setter Property="FontWeight" Value="SemiBold"/>
         </Style>
 
@@ -108,8 +123,13 @@
             <Setter Property="Margin" Value="0,0,0,8"/>
         </Style>
         <Style x:Key="PageTitle" TargetType="TextBlock">
-            <Setter Property="FontSize" Value="24"/>
-            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="FontFamily" Value="Georgia"/>
+            <Setter Property="FontSize" Value="27"/>
+            <Setter Property="Foreground" Value="#F2EBDD"/>
+        </Style>
+        <Style x:Key="TabPill" TargetType="RadioButton" BasedOn="{StaticResource NavButton}">
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="Margin" Value="0,0,6,0"/>
         </Style>
 
         <!-- Text box -->
@@ -145,8 +165,8 @@
                 <Setter.Value>
                     <ControlTemplate TargetType="CheckBox">
                         <StackPanel Orientation="Horizontal" Background="Transparent">
-                            <Border x:Name="Box" Width="18" Height="18" CornerRadius="4" BorderThickness="1.5" BorderBrush="#4A5260" Background="Transparent" VerticalAlignment="Center">
-                                <Path x:Name="Mark" Data="M3.5,8.5 L6.8,11.8 L12.5,4.5" Stroke="White" StrokeThickness="2" Visibility="Collapsed"/>
+                            <Border x:Name="Box" Width="18" Height="18" CornerRadius="4" BorderThickness="1.5" BorderBrush="#5A5047" Background="Transparent" VerticalAlignment="Center">
+                                <Path x:Name="Mark" Data="M3.5,8.5 L6.8,11.8 L12.5,4.5" Stroke="{StaticResource AccentTextBrush}" StrokeThickness="2" Visibility="Collapsed"/>
                             </Border>
                             <ContentPresenter x:Name="Content" Margin="8,0,0,0" VerticalAlignment="Center"/>
                         </StackPanel>
@@ -226,7 +246,7 @@
                                 <Setter TargetName="B" Property="Background" Value="{StaticResource HoverBrush}"/>
                             </Trigger>
                             <Trigger Property="IsSelected" Value="True">
-                                <Setter TargetName="B" Property="Background" Value="#334F8CFF"/>
+                                <Setter TargetName="B" Property="Background" Value="{StaticResource SelectBrush}"/>
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -282,7 +302,7 @@
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Thumb">
-                        <Border CornerRadius="4" Background="#3A414D"/>
+                        <Border CornerRadius="4" Background="#3D3631"/>
                     </ControlTemplate>
                 </Setter.Value>
             </Setter>
@@ -428,7 +448,7 @@
             </Setter>
             <Style.Triggers>
                 <Trigger Property="IsSelected" Value="True">
-                    <Setter Property="Background" Value="#334F8CFF"/>
+                    <Setter Property="Background" Value="{StaticResource SelectBrush}"/>
                     <Setter Property="Foreground" Value="{StaticResource TextBrush}"/>
                 </Trigger>
             </Style.Triggers>
