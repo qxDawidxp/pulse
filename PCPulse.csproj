@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>PCPulse</AssemblyName>
+    <RootNamespace>PCPulse</RootNamespace>
+    <Version>1.0.0</Version>
+    <Product>PC Pulse</Product>
+    <Description>A friendlier Task Manager with a lag doctor and game boost.</Description>
+    <NoWarn>$(NoWarn);CS8618;CA1416</NoWarn>
+  </PropertyGroup>
+
+</Project>
