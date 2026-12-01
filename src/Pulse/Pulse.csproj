@@ -1,0 +1,52 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <AssemblyName>Pulse</AssemblyName>
+    <RootNamespace>Pulse</RootNamespace>
+    <Version>2.0.0</Version>
+    <Product>Pulse</Product>
+    <Description>A friendlier system monitor that tells you why your games lag.</Description>
+    <ApplicationIcon>Assets\app.ico</ApplicationIcon>
+    <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
+    <BuiltInComInteropSupport>false</BuiltInComInteropSupport>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <NoWarn>$(NoWarn);CA1416;CS8618;IL2026;IL3050;IL2104;IL3053</NoWarn>
+
+    <!-- Native (AOT) build: starts instantly and uses far less memory than a normal .NET app -->
+    <PublishAot>true</PublishAot>
+    <OptimizationPreference>Size</OptimizationPreference>
+    <StackTraceSupport>false</StackTraceSupport>
+    <UseSystemResourceKeys>true</UseSystemResourceKeys>
+    <EventSourceSupport>false</EventSourceSupport>
+    <DebugType>none</DebugType>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Avalonia" Version="11.3.23" />
+    <PackageReference Include="Avalonia.Desktop" Version="11.3.23" />
+    <PackageReference Include="Avalonia.Themes.Fluent" Version="11.3.23" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <AvaloniaResource Include="Assets\**" />
+  </ItemGroup>
+
+  <!--
+    Skia/HarfBuzz are native libraries that normally sit next to the exe. For a one-file download we
+    embed them in the exe and unpack them on first run (see NativeLibs.cs).
+  -->
+  <Target Name="EmbedNativeLibs" AfterTargets="ResolvePackageAssets" Condition="'$(RuntimeIdentifier)' != ''">
+    <ItemGroup>
+      <EmbeddedResource Include="@(NativeCopyLocalItems)"
+                        Condition="'%(Filename)' == 'libSkiaSharp' or '%(Filename)' == 'libHarfBuzzSharp'"
+                        LogicalName="native/%(Filename)%(Extension)" />
+    </ItemGroup>
+  </Target>
+
+</Project>

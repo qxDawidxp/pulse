@@ -1,0 +1,580 @@
+using System.Collections.ObjectModel;
+using System.Diagnostics;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Input;
+using Avalonia.Interactivity;
+using Avalonia.Media;
+using Avalonia.Media.Imaging;
+using Avalonia.Threading;
+
+namespace Pulse.UI;
+
+public partial class MainWindow : Window
+{
+    readonly IPlatform _plat = IPlatform.Create();
+    readonly Settings _settings = Settings.Load();
+    readonly CancellationTokenSource _cts = new();
+    readonly List<Snapshot> _hist = new();
+    Snapshot? _last;
+    List<AppGroup> _apps = new();
+    AppGroup? _game;
+    string? _autoGameExe;
+    string? _powerPlan;
+    int _tick;
+    string _page = "Overview";
+    OverlayWindow? _overlay;
+    bool _quitting;
+
+    public MainWindow()
+    {
+        InitializeComponent();
+        _plat.Ping.Host = _settings.PingHost;
+
+        CardCpu.Setup("CPU", Palette.Bone);
+        CardRam.Setup("MEMORY (RAM)", Palette.Violet);
+        CardGpu.Setup("GPU", Palette.Green);
+        CardDisk.Setup("DISK", Palette.Amber);
+        CardNet.Setup("NETWORK", Palette.Steel);
+        CardPing.Setup("PING (INTERNET)", Palette.White);
+
+        ProcList.ItemsSource = _rows;
+        BoostList.ItemsSource = _boost;
+        FillGameCombo();
+        InitSettingsPage();
+
+        bool canElevate = OperatingSystem.IsWindows() && !_plat.IsAdmin;
+        AdminBtn.IsVisible = canElevate;
+        SideStatus.Text = _plat.IsAdmin
+            ? $"Running as {_plat.AdminWord}."
+            : OperatingSystem.IsWindows()
+                ? "Running without admin. A few system apps can't be closed from here."
+                : "Running as your user. Some system processes can only be managed as root.";
+
+        Opened += async (_, _) =>
+        {
+            if (Program.Args.Contains("--minimized")) WindowState = WindowState.Minimized;
+            _ = SelfShotAsync();
+            await LoopAsync();
+        };
+        Closing += (_, e) =>
+        {
+            if (_settings.CloseToTray && !_quitting)
+            {
+                e.Cancel = true;
+                Hide();
+                return;
+            }
+            _cts.Cancel();
+            _overlay?.Close();
+            _settings.Save();
+        };
+    }
+
+    // ===================================================== sampling loop
+
+    bool Backgrounded => WindowState == WindowState.Minimized || !IsVisible;
+
+    async Task LoopAsync()
+    {
+        _ = Task.Run(() => _plat.Ping.RunAsync(_cts.Token));
+        _ = RefreshPowerPlanAsync();
+        _ = AutoUpdateLoopAsync();
+        while (!_cts.IsCancellationRequested)
+        {
+            var sw = Stopwatch.StartNew();
+            Snapshot? s = null;
+            try { s = await Task.Run(_plat.Sample); }
+            catch (Exception ex) { Log.Error(ex); }
+            if (s != null) OnSnapshot(s);
+
+            int interval = Backgrounded && _overlay == null ? 5000 : _settings.RefreshMs;
+            _plat.Ping.IntervalMs = Math.Max(1000, interval);
+            int wait = interval - (int)sw.ElapsedMilliseconds;
+            try { await Task.Delay(Math.Max(50, wait), _cts.Token); }
+            catch { break; }
+        }
+    }
+
+    void OnSnapshot(Snapshot s)
+    {
+        _last = s;
+        _hist.Add(s);
+        if (_hist.Count > 90) _hist.RemoveAt(0);
+        _apps = AppGroup.Build(s);
+        _game = PickGame();
+        _overlay?.Update(s);
+        _tick++;
+        if (_tick % 60 == 59) _ = RefreshPowerPlanAsync();
+        if (Backgrounded) return; // nobody is looking: skip all UI work
+
+        UpdateOverview(s);
+        switch (_page)
+        {
+            case "Processes": UpdateProcesses(); RefreshDetailIfDue(); break;
+            case "Doctor" when _tick % 3 == 0: UpdateDoctor(); break;
+            case "Boost" when _tick % 2 == 0: UpdateBoost(false); break;
+        }
+    }
+
+    AppGroup? PickGame()
+    {
+        if (!string.IsNullOrEmpty(_settings.GameExe))
+            return _apps.FirstOrDefault(a => a.Exe.Equals(_settings.GameExe, StringComparison.OrdinalIgnoreCase));
+        if (_autoGameExe != null)
+        {
+            var g = _apps.FirstOrDefault(a => a.Exe.Equals(_autoGameExe, StringComparison.OrdinalIgnoreCase));
+            if (g != null) return g;
+            _autoGameExe = null;
+        }
+        var d = GameDetect.Detect(_apps, _plat.ForegroundPid());
+        _autoGameExe = d?.Exe;
+        return d;
+    }
+
+    static double[] H(List<Snapshot> h, Func<Snapshot, double> f)
+    {
+        var a = new double[h.Count];
+        for (int i = 0; i < a.Length; i++) a[i] = f(h[i]);
+        return a;
+    }
+
+    // ===================================================== overview
+
+    void UpdateOverview(Snapshot s)
+    {
+        if (_page != "Overview") return;
+        var h = _hist;
+        string clock = s.CpuGHz > 0 ? $"{s.CpuGHz:0.00} GHz · " : "";
+        string temp = s.CpuTempC is double ct ? $" · {ct:0}°C" : "";
+        CardCpu.Update($"{s.Cpu:0}%", $"{clock}{s.ProcessCount} processes{temp}\n{s.ThreadCount:N0} threads" + (s.HandleCount > 0 ? $" · {s.HandleCount:N0} handles" : ""),
+            H(h, x => x.Cpu), 100, s.Cpu >= 90 ? "MAXED" : null, Palette.Red);
+
+        double used = (s.RamTotal - s.RamAvail) / Fmt.GB;
+        CardRam.Update($"{used:0.0} / {s.RamTotal / Fmt.GB:0.0} GB",
+            $"{s.RamUsedPct:0}% used · {Fmt.Bytes(s.RamAvail)} free\nSwapping {s.PagesIn:0} pages/s · committed {s.CommitUsed / Fmt.GB:0} / {s.CommitLimit / Fmt.GB:0} GB",
+            H(h, x => x.RamUsedPct), 100,
+            s.RamUsedPct >= 85 ? "LOW" : s.RamUsedPct >= 75 ? "HIGH" : null, s.RamUsedPct >= 85 ? Palette.Red : Palette.Amber);
+
+        var nv = s.Nv;
+        if (s.GpuName.Length > 0) CardGpu.SetTitle("GPU · " + s.GpuName.Replace("NVIDIA ", "").Replace("GeForce ", "").ToUpperInvariant());
+        string gpuSub = nv != null
+            ? $"{nv.TempC}°C · {nv.PowerW:0} W · {nv.ClockMHz} MHz{(nv.HasFan ? $" · fan {nv.FanPct}%" : "")}\nVRAM {Fmt.Bytes(nv.VramUsed)} / {Fmt.Bytes(nv.VramTotal)}"
+            : s.VramTotal > 0 ? $"VRAM {Fmt.Bytes(s.VramUsed)} / {Fmt.Bytes(s.VramTotal)}" : s.VramUsed > 0 ? $"VRAM {Fmt.Bytes(s.VramUsed)}" : "No GPU details available";
+        CardGpu.Update($"{s.Gpu:0}%", gpuSub, H(h, x => x.Gpu), 100, nv != null && nv.TempC >= 83 ? "HOT" : null, Palette.Red);
+
+        CardDisk.Update($"{s.DiskActive:0}%", $"{Fmt.Rate(s.DiskBytes)} read + write\nactive time", H(h, x => x.DiskActive), 100, s.DiskActive >= 90 ? "BUSY" : null, Palette.Amber);
+
+        double netMax = Math.Max(256 * Fmt.KB, h.Max(x => Math.Max(x.NetRx, x.NetTx))) * 1.15;
+        CardNet.Update($"↓ {Fmt.Rate(s.NetRx)}", $"↑ {Fmt.Rate(s.NetTx)}\n{s.NetRx * 8 / 1e6:0.0} Mbps down · {s.NetTx * 8 / 1e6:0.0} Mbps up", H(h, x => x.NetRx), netMax);
+
+        var p = s.Ping;
+        var ph = H(h, x => Math.Max(0, x.Ping.Last));
+        CardPing.Update(p.Count == 0 ? "…" : p.Last < 0 ? "timeout" : $"{p.Last:0} ms",
+            p.Count == 0 ? $"Measuring ping to {p.Host}…" : $"avg {p.Avg:0} ms · jitter {p.Jitter:0} ms · loss {p.LossPct:0}%\nto {p.Host}",
+            ph, Math.Max(60, (ph.Length > 0 ? ph.Max() : 0) * 1.2), p.LossPct >= 3 ? "LOSS" : p.Avg >= 120 ? "SLOW" : null, Palette.Red);
+
+        OverviewSub.Text = $"Up for {Fmt.Span(s.Uptime)} · {_plat.Name}" + (_game != null ? $" · game: {_game.Display}" : "");
+        var top = _apps.Where(a => !a.IsSystem).OrderByDescending(a => a.Score).Take(8).ToList();
+        foreach (var a in top) a.Icon = _plat.Icon(a.Path, a.Exe);
+        TopApps.ItemsSource = top;
+    }
+
+    // ===================================================== processes
+
+    readonly ObservableCollection<ProcRow> _rows = new();
+    readonly Dictionary<string, ProcRow> _rowMap = new();
+    string _sortKey = "Cpu";
+    bool _sortDesc = true;
+
+    void UpdateProcesses()
+    {
+        if (_last == null) return;
+        bool grouped = GroupCheck.IsChecked == true;
+        bool showSys = ShowSystemCheck.IsChecked == true;
+        string q = SearchBox.Text?.Trim() ?? "";
+        var seen = new HashSet<string>();
+        var visible = new List<ProcRow>();
+
+        void Take(ProcRow r)
+        {
+            seen.Add(r.Key);
+            if (r.Icon == null && r.Path != null) r.Icon = _plat.Icon(r.Path, r.Exe);
+            if (!showSys && r.IsSystem) return;
+            if (q.Length > 0 && !r.Name.Contains(q, StringComparison.OrdinalIgnoreCase) && !r.Exe.Contains(q, StringComparison.OrdinalIgnoreCase)) return;
+            visible.Add(r);
+        }
+
+        if (grouped)
+            foreach (var g in _apps)
+            {
+                var key = "g:" + g.Exe;
+                if (!_rowMap.TryGetValue(key, out var r)) _rowMap[key] = r = new ProcRow { Key = key };
+                r.From(g);
+                Take(r);
+            }
+        else
+            foreach (var p in _last.Procs)
+            {
+                var key = $"p:{p.Pid}:{p.StartTicks}";
+                if (!_rowMap.TryGetValue(key, out var r)) _rowMap[key] = r = new ProcRow { Key = key };
+                r.From(p);
+                Take(r);
+            }
+        foreach (var k in _rowMap.Keys.Where(k => !seen.Contains(k)).ToList()) _rowMap.Remove(k);
+
+        Comparison<ProcRow> cmp = _sortKey switch
+        {
+            "Name" => (a, b) => string.Compare(a.Name, b.Name, StringComparison.OrdinalIgnoreCase),
+            "Kind" => (a, b) => string.Compare(a.Kind, b.Kind, StringComparison.Ordinal),
+            _ => (a, b) => a.SortValue(_sortKey).CompareTo(b.SortValue(_sortKey)),
+        };
+        visible.Sort((a, b) => _sortDesc ? cmp(b, a) : cmp(a, b));
+        // Re-ordering the list can drop the selection, so hold on to it.
+        var sel = Selected;
+        _syncing = true;
+        SyncOrder(_rows, visible);
+        if (sel != null && _rows.Contains(sel) && !ReferenceEquals(ProcList.SelectedItem, sel)) ProcList.SelectedItem = sel;
+        _syncing = false;
+        if (sel != null && !_rows.Contains(sel)) ProcList_SelectionChanged(null, null!);
+
+        if (_procStatusUntil < DateTime.Now)
+            ProcStatus.Text = $"{_last.ProcessCount} processes · {_apps.Count} apps · CPU {_last.Cpu:0}% · RAM {_last.RamUsedPct:0}% · GPU {_last.Gpu:0}%   ·   Click an app for details · right-click for options · 'Swapping' = waiting on the disk because RAM is full";
+    }
+
+    /// <summary>Makes the collection match the wanted order with the fewest changes (keeps selection and scroll).</summary>
+    static void SyncOrder<T>(ObservableCollection<T> col, List<T> want) where T : class
+    {
+        var wantSet = new HashSet<T>(want);
+        for (int i = col.Count - 1; i >= 0; i--)
+            if (!wantSet.Contains(col[i])) col.RemoveAt(i);
+        for (int i = 0; i < want.Count; i++)
+        {
+            if (i < col.Count && ReferenceEquals(col[i], want[i])) continue;
+            int at = -1;
+            for (int j = i + 1; j < col.Count; j++)
+                if (ReferenceEquals(col[j], want[i])) { at = j; break; }
+            if (at >= 0) col.Move(at, i);
+            else col.Insert(i, want[i]);
+        }
+    }
+
+    DateTime _procStatusUntil;
+
+    void ProcMessage(string text)
+    {
+        ProcStatus.Text = text;
+        _procStatusUntil = DateTime.Now.AddSeconds(6);
+    }
+
+    void Sort_Click(object? sender, RoutedEventArgs e)
+    {
+        if (sender is not Button b || b.Tag is not string key) return;
+        if (_sortKey == key) _sortDesc = !_sortDesc;
+        else { _sortKey = key; _sortDesc = key is not ("Name" or "Kind"); }
+        foreach (var c in ((Grid)b.Parent!).Children.OfType<Button>())
+        {
+            var label = (c.Content as string ?? "").TrimEnd(' ', '▾', '▴');
+            c.Content = c == b ? label + (_sortDesc ? " ▾" : " ▴") : label;
+            c.Classes.Set("sorted", c == b);
+        }
+        UpdateProcesses();
+    }
+
+    void Search_Changed(object? sender, TextChangedEventArgs e) => UpdateProcesses();
+    void ProcFilter_Changed(object? sender, RoutedEventArgs e) => UpdateProcesses();
+
+    void Group_Changed(object? sender, RoutedEventArgs e)
+    {
+        _rows.Clear();
+        _rowMap.Clear();
+        UpdateProcesses();
+    }
+
+    ProcRow? Selected => ProcList.SelectedItem as ProcRow;
+
+    async void EndTask_Click(object? sender, RoutedEventArgs e) => await EndSelected(false);
+    async void EndTree_Click(object? sender, RoutedEventArgs e) => await EndSelected(true);
+
+    async Task EndSelected(bool tree)
+    {
+        if (Selected is not { } r) { ProcMessage("Select an app in the list first."); return; }
+        if (_plat.Protected.Contains(r.Exe))
+        {
+            await Dialog.Info(this, "Can't end this one", $"{r.Name} is a core part of {_plat.SystemWord}. Ending it would crash the system or sign you out, so Pulse won't do it.");
+            return;
+        }
+        string msg = (r.Pids.Count > 1 ? $"End all {r.Pids.Count} processes of {r.Name}?" : $"End {r.Name}?") +
+                     (tree ? " Everything it started will be ended too." : "") +
+                     (r.Exe.StartsWith("claude", StringComparison.OrdinalIgnoreCase) ? "\n\nThis is the Claude app. Your open Claude chats will close too." : "") +
+                     "\n\nAny unsaved work in it will be lost.";
+        if (!await Dialog.Confirm(this, tree ? "End process tree" : "End task", msg, "End it", danger: true)) return;
+        var (ok, fail, err) = Shell.Kill(r.Pids, tree);
+        ProcMessage(fail == 0 ? $"Ended {r.Name} ({ok} process{(ok == 1 ? "" : "es")})." : $"Ended {ok}, couldn't end {fail}: {err}");
+    }
+
+    void Priority_Click(object? sender, RoutedEventArgs e)
+    {
+        if (Selected is { } r && (sender as Control)?.Tag is string tag) ApplyPriority(r, tag);
+    }
+
+    void DetPriority_Changed(object? sender, SelectionChangedEventArgs e)
+    {
+        if (DetPriority.SelectedItem is ComboBoxItem { Tag: string tag } && Selected is { } r)
+        {
+            ApplyPriority(r, tag);
+            DetPriority.SelectedIndex = -1;
+        }
+    }
+
+    void ApplyPriority(ProcRow r, string tag)
+    {
+        var cls = Enum.Parse<ProcessPriorityClass>(tag);
+        var (ok, fail, err) = Shell.SetPriority(r.Pids, cls);
+        ProcMessage(fail == 0 ? $"Set {r.Name} to {cls} priority." : $"Changed {ok}, failed {fail}: {err}" + (OperatingSystem.IsLinux() && !_plat.IsAdmin ? " (raising priority on Linux needs root)" : ""));
+    }
+
+    void OpenLocation_Click(object? sender, RoutedEventArgs e)
+    {
+        if (Selected?.Path is { } p) _plat.RevealFile(p);
+        else ProcMessage("The system doesn't show where this process lives.");
+    }
+
+    async void CopyPath_Click(object? sender, RoutedEventArgs e)
+    {
+        if (Selected?.Path is { } p && Clipboard != null) { await Clipboard.SetTextAsync(p); ProcMessage("Path copied."); }
+    }
+
+    void SearchOnline_Click(object? sender, RoutedEventArgs e)
+    {
+        if (Selected is { } r) _plat.OpenUrl($"https://duckduckgo.com/?q={Uri.EscapeDataString("what is " + r.Exe)}");
+    }
+
+    // ----------------------------------------------------- detail panel
+
+    bool _detailBusy;
+    int _detailTick;
+
+    bool _syncing;
+
+    void ProcList_SelectionChanged(object? sender, SelectionChangedEventArgs e)
+    {
+        if (_syncing) return;
+        DetailPanel.IsVisible = Selected != null;
+        ProcList.Classes.Set("compact", Selected != null);
+        ProcHeader.Classes.Set("compact", Selected != null);
+        _detailTick = 0;
+        if (Selected != null) _ = RefreshDetailAsync();
+    }
+
+    void DetailClose_Click(object? sender, RoutedEventArgs e) => ProcList.SelectedItem = null;
+
+    void RefreshDetailIfDue()
+    {
+        if (DetailPanel.IsVisible && ++_detailTick % 2 == 0) _ = RefreshDetailAsync();
+    }
+
+    async Task RefreshDetailAsync()
+    {
+        if (_detailBusy || _last == null || Selected is not { } r) return;
+        // show the main process of the app (the one using the most memory)
+        var main = _last.Procs.Where(p => r.Pids.Contains(p.Pid)).OrderByDescending(p => p.PrivateWs).FirstOrDefault();
+        if (main == null) return;
+        _detailBusy = true;
+        var snap = _last;
+        try
+        {
+            var d = await Task.Run(() => _plat.Details(main, snap));
+            if (Selected != r) return;
+            DetIcon.Source = r.Icon;
+            DetTitle.Text = r.Name;
+            DetSub.Text = r.Pids.Count > 1 ? $"{r.Exe} · {r.Pids.Count} processes (showing the biggest, PID {main.Pid})" : $"{r.Exe} · PID {main.Pid}";
+            DetWhat.Text = d.WhatIsIt;
+            DetSafety.Text = d.Safety;
+            DetSafety.Foreground = d.SafetyBrush;
+            if (r.Pids.Count > 1)
+            {
+                var all = new DetailSection { Header = $"ALL {r.Pids.Count} PROCESSES" };
+                foreach (var p in snap.Procs.Where(p => r.Pids.Contains(p.Pid)).OrderByDescending(p => p.PrivateWs).Take(20))
+                    all.Add($"PID {p.Pid}", $"{Fmt.Bytes(p.PrivateWs)} · {p.Cpu:0.0}% CPU" + (p.Gpu >= 1 ? $" · {p.Gpu:0}% GPU" : ""));
+                d.Sections.Add(all);
+            }
+            DetSections.ItemsSource = d.Sections;
+            DetConnTitle.Text = d.Connections.Count == 0 ? "NETWORK CONNECTIONS: NONE" : $"NETWORK CONNECTIONS ({d.Connections.Count})";
+            DetConns.ItemsSource = d.Connections.Take(40).ToList();
+        }
+        catch (Exception ex) { Log.Error(ex); }
+        finally { _detailBusy = false; }
+    }
+
+    // ===================================================== navigation, keys, tray, overlay
+
+    void Nav_Changed(object? sender, RoutedEventArgs e)
+    {
+        if (sender is RadioButton { IsChecked: true, Tag: string page } && IsLoaded) ShowPage(page);
+    }
+
+    async void ShowPage(string page)
+    {
+        _page = page;
+        PageOverview.IsVisible = page == "Overview";
+        PageProcesses.IsVisible = page == "Processes";
+        PageDoctor.IsVisible = page == "Doctor";
+        PageBoost.IsVisible = page == "Boost";
+        PageStorage.IsVisible = page == "Storage";
+        PageStartup.IsVisible = page == "Startup";
+        PageSettings.IsVisible = page == "Settings";
+        switch (page)
+        {
+            case "Overview": if (_last != null) UpdateOverview(_last); break;
+            case "Processes": UpdateProcesses(); break;
+            case "Doctor": UpdateDoctor(); break;
+            case "Boost": UpdateBoost(true); await ShowPowerPlansAsync(); break;
+            case "Storage": ShowStorage(); break;
+            case "Startup": await LoadStartupAsync(); break;
+            case "Settings": RefreshSettingsPage(); break;
+        }
+    }
+
+    void GoDoctor_Click(object? sender, RoutedEventArgs e) => NavDoctor.IsChecked = true;
+
+    protected override void OnKeyDown(KeyEventArgs e)
+    {
+        base.OnKeyDown(e);
+        bool ctrl = e.KeyModifiers.HasFlag(KeyModifiers.Control) || e.KeyModifiers.HasFlag(KeyModifiers.Meta);
+        RadioButton[] nav = { NavOverview, NavProcesses, NavDoctor, NavBoost, NavStorage, NavStartup, NavSettings };
+        if (ctrl && e.Key >= Key.D1 && e.Key <= Key.D7) { nav[e.Key - Key.D1].IsChecked = true; e.Handled = true; }
+        else if (ctrl && e.Key == Key.F) { NavProcesses.IsChecked = true; SearchBox.Focus(); e.Handled = true; }
+        else if (ctrl && e.Key == Key.O) { ToggleOverlay(); e.Handled = true; }
+        else if (e.Key == Key.Delete && _page == "Processes" && Selected != null && !(SearchBox.IsFocused)) { _ = EndSelected(false); e.Handled = true; }
+        else if (e.Key == Key.Escape && _page == "Processes" && Selected != null) { ProcList.SelectedItem = null; e.Handled = true; }
+        else if (e.Key == Key.F5)
+        {
+            if (_page == "Doctor") UpdateDoctor();
+            else if (_page == "Startup") _ = LoadStartupAsync();
+            else if (_page == "Boost") UpdateBoost(true);
+            e.Handled = true;
+        }
+    }
+
+    public void ShowFromTray()
+    {
+        Show();
+        if (WindowState == WindowState.Minimized) WindowState = WindowState.Normal;
+        Activate();
+    }
+
+    public void QuitApp()
+    {
+        _quitting = true;
+        Close();
+    }
+
+    void Overlay_Click(object? sender, RoutedEventArgs e) => ToggleOverlay();
+
+    public void ToggleOverlay()
+    {
+        if (_overlay != null) { _overlay.Close(); return; }
+        _overlay = new OverlayWindow();
+        if (_settings.OverlayX is double x && _settings.OverlayY is double y) _overlay.Position = new PixelPoint((int)x, (int)y);
+        else _overlay.Position = new PixelPoint(16, 16);
+        _overlay.Closed += (_, _) =>
+        {
+            if (_overlay != null) { _settings.OverlayX = _overlay.Position.X; _settings.OverlayY = _overlay.Position.Y; }
+            _settings.Save();
+            _overlay = null;
+        };
+        if (_last != null) _overlay.Update(_last);
+        _overlay.Show();
+    }
+
+    void Admin_Click(object? sender, RoutedEventArgs e) => _plat.RestartAsAdmin();
+
+    // ===================================================== updates
+
+    async Task AutoUpdateLoopAsync()
+    {
+        try { await Task.Delay(TimeSpan.FromSeconds(Program.Args.Contains("--updated") ? 60 : 15), _cts.Token); } catch { return; }
+        while (!_cts.IsCancellationRequested)
+        {
+            if (_settings.AutoUpdate && DateTime.Now - _settings.LastUpdateCheck > TimeSpan.FromHours(11)) await CheckForUpdateAsync(manual: false);
+            try { await Task.Delay(TimeSpan.FromHours(12), _cts.Token); } catch { return; }
+        }
+    }
+
+    bool _updateDialogOpen;
+
+    async Task CheckForUpdateAsync(bool manual)
+    {
+        if (_updateDialogOpen) return;
+        UpdateStatus.Text = "Checking…";
+        var (info, error) = await Updater.CheckAsync();
+        if (error != null)
+        {
+            UpdateStatus.Text = $"Couldn't check for updates ({error}).";
+            return;
+        }
+        _settings.LastUpdateCheck = DateTime.Now;
+        _settings.Save();
+        if (info == null)
+        {
+            UpdateStatus.Text = $"You're up to date (Pulse {Updater.Current}). Last checked {DateTime.Now:t}.";
+            return;
+        }
+        UpdateStatus.Text = $"Pulse {info.Version} is available.";
+        if (!manual && _settings.SkippedVersion == info.Version.ToString()) return;
+        if (!IsVisible) ShowFromTray();
+        _updateDialogOpen = true;
+        var choice = await UpdatePrompt.Show(this, info);
+        _updateDialogOpen = false;
+        if (choice == UpdatePrompt.Choice.Skip) { _settings.SkippedVersion = info.Version.ToString(); _settings.Save(); }
+        if (choice == UpdatePrompt.Choice.Installed) QuitAfterUpdate();
+    }
+
+    void QuitAfterUpdate()
+    {
+        _quitting = true;
+        _settings.Save();
+        Close();
+    }
+
+    // ===================================================== screenshot self-test
+
+    /// <summary>Pulse --shot file.png --page Storage [--sub Clean] [--after 8]: saves a picture of a page and exits (used by CI).</summary>
+    async Task SelfShotAsync()
+    {
+        var shot = Program.Arg("--shot");
+        if (shot == null) return;
+        var page = Program.Arg("--page") ?? "Overview";
+        int after = int.TryParse(Program.Arg("--after"), out var a) ? a : 6;
+        await Task.Delay(1500);
+        RadioButton? rb = page switch
+        {
+            "Processes" => NavProcesses, "Doctor" => NavDoctor, "Boost" => NavBoost, "Storage" => NavStorage,
+            "Startup" => NavStartup, "Settings" => NavSettings, _ => NavOverview,
+        };
+        rb.IsChecked = true;
+        if (Program.Arg("--sub") == "Clean") StTabClean.IsChecked = true;
+        if (Program.Arg("--sub") == "Explore") StTabExplore.IsChecked = true;
+        if (Program.Args.Contains("--select-first"))
+        {
+            await Task.Delay(2500);
+            if (_rows.Count > 0) ProcList.SelectedItem = _rows.FirstOrDefault(r => r.Pids.Contains(Environment.ProcessId)) ?? _rows[0];
+        }
+        if (Program.Arg("--scan") is { } drive)
+        {
+            ScanDrive.SelectedItem = (ScanDrive.ItemsSource as List<DriveRow>)?.FirstOrDefault(d => d.Root.StartsWith(drive, StringComparison.OrdinalIgnoreCase));
+            await StartScanAsync();
+        }
+        await Task.Delay(after * 1000);
+        if (page == "Doctor") UpdateDoctor();
+        await Task.Delay(400);
+        var size = new PixelSize((int)Bounds.Width, (int)Bounds.Height);
+        using var rtb = new RenderTargetBitmap(size);
+        rtb.Render(this);
+        rtb.Save(shot);
+        if (Program.Arg("--mem") is { } memFile)
+            File.WriteAllText(memFile, $"working set {Fmt.Bytes(Environment.WorkingSet)}, private {Fmt.Bytes(Process.GetCurrentProcess().PrivateMemorySize64)}");
+        QuitApp();
+    }
+}

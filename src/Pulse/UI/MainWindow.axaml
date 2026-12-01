@@ -1,0 +1,667 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="using:Pulse"
+        xmlns:ui="using:Pulse.UI"
+        x:Class="Pulse.UI.MainWindow"
+        Title="Pulse" Width="1340" Height="860" MinWidth="1060" MinHeight="680"
+        Icon="/Assets/app.ico" Background="{StaticResource Bg}"
+        WindowStartupLocation="CenterScreen">
+    <Grid ColumnDefinitions="220,*">
+
+        <!-- ================= Sidebar ================= -->
+        <Border Background="{StaticResource SideBg}" BorderBrush="{StaticResource Line}" BorderThickness="0,0,1,0">
+            <DockPanel Margin="12,18">
+                <StackPanel DockPanel.Dock="Top" Margin="0,0,0,16">
+                    <Panel Width="112" Height="112" HorizontalAlignment="Center">
+                        <Ellipse Fill="#000000" Stroke="#3A332C" StrokeThickness="1"/>
+                        <Image Source="/Assets/seal.png" Margin="3"/>
+                    </Panel>
+                    <TextBlock Text="PULSE" FontFamily="{StaticResource TitleFont}" FontSize="26" LetterSpacing="6" Foreground="#F2EBDD"
+                               HorizontalAlignment="Center" Margin="0,12,0,0"/>
+                    <Rectangle Height="1" Fill="{StaticResource Line}" Margin="18,12,18,0"/>
+                </StackPanel>
+
+                <StackPanel DockPanel.Dock="Bottom" Spacing="8">
+                    <Button Content="Mini overlay" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Click="Overlay_Click"
+                            ToolTip.Tip="A small always-on-top bar with CPU, RAM, GPU and ping (Ctrl+O). Works over borderless/windowed games."/>
+                    <Button x:Name="AdminBtn" Content="Restart as admin" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Click="Admin_Click"/>
+                    <TextBlock x:Name="SideStatus" Classes="sub" FontSize="12.5" TextWrapping="Wrap" Margin="4,2"/>
+                </StackPanel>
+
+                <StackPanel Spacing="2">
+                    <RadioButton x:Name="NavOverview" Classes="nav" GroupName="nav" Tag="Overview" IsChecked="True" IsCheckedChanged="Nav_Changed">
+                        <StackPanel Orientation="Horizontal"><Path Classes="navicon" Fill="{Binding $parent[RadioButton].Foreground}" Data="M2,2 h5 v5 h-5 z M9,2 h5 v5 h-5 z M2,9 h5 v5 h-5 z M9,9 h5 v5 h-5 z"/><TextBlock Text="Overview"/></StackPanel>
+                    </RadioButton>
+                    <RadioButton x:Name="NavProcesses" Classes="nav" GroupName="nav" Tag="Processes" IsCheckedChanged="Nav_Changed">
+                        <StackPanel Orientation="Horizontal"><Path Classes="navicon" Stroke="{Binding $parent[RadioButton].Foreground}" Data="M2,4 H14 M2,8 H14 M2,12 H14"/><TextBlock Text="Processes"/></StackPanel>
+                    </RadioButton>
+                    <RadioButton x:Name="NavDoctor" Classes="nav" GroupName="nav" Tag="Doctor" IsCheckedChanged="Nav_Changed">
+                        <StackPanel Orientation="Horizontal"><Path Classes="navicon" Stroke="{Binding $parent[RadioButton].Foreground}" Data="M1,8 H4 L6,3 L9,13 L11,8 H15"/><TextBlock Text="Lag Doctor"/></StackPanel>
+                    </RadioButton>
+                    <RadioButton x:Name="NavBoost" Classes="nav" GroupName="nav" Tag="Boost" IsCheckedChanged="Nav_Changed">
+                        <StackPanel Orientation="Horizontal"><Path Classes="navicon" Fill="{Binding $parent[RadioButton].Foreground}" Data="M9,1 L3,9 H7.5 L6.5,15 L13,7 H8.5 Z"/><TextBlock Text="Game Boost"/></StackPanel>
+                    </RadioButton>
+                    <RadioButton x:Name="NavStorage" Classes="nav" GroupName="nav" Tag="Storage" IsCheckedChanged="Nav_Changed">
+                        <StackPanel Orientation="Horizontal"><Path Classes="navicon" Stroke="{Binding $parent[RadioButton].Foreground}" Data="M2,4 H14 V12 H2 Z M2,8 H14 M11,10 H12"/><TextBlock Text="Storage"/></StackPanel>
+                    </RadioButton>
+                    <RadioButton x:Name="NavStartup" Classes="nav" GroupName="nav" Tag="Startup" IsCheckedChanged="Nav_Changed">
+                        <StackPanel Orientation="Horizontal"><Path Classes="navicon" Stroke="{Binding $parent[RadioButton].Foreground}" Data="M8,1.5 V7.5 M4.5,3.8 A5.5,5.5 0 1 0 11.5,3.8"/><TextBlock Text="Startup apps"/></StackPanel>
+                    </RadioButton>
+                    <RadioButton x:Name="NavSettings" Classes="nav" GroupName="nav" Tag="Settings" IsCheckedChanged="Nav_Changed">
+                        <StackPanel Orientation="Horizontal"><Path Classes="navicon" Stroke="{Binding $parent[RadioButton].Foreground}" Data="M2,4 H14 M2,8 H14 M2,12 H14 M5,2.5 V5.5 M10.5,6.5 V9.5 M7,10.5 V13.5"/><TextBlock Text="Settings"/></StackPanel>
+                    </RadioButton>
+                </StackPanel>
+            </DockPanel>
+        </Border>
+
+        <!-- ================= Pages ================= -->
+        <Panel Grid.Column="1" ClipToBounds="True">
+            <Image Source="/Assets/background.png" Stretch="Uniform" HorizontalAlignment="Right" VerticalAlignment="Bottom" IsHitTestVisible="False"/>
+            <Rectangle IsHitTestVisible="False">
+                <Rectangle.Fill>
+                    <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,0%">
+                        <GradientStop Color="#F0030303" Offset="0"/>
+                        <GradientStop Color="#90030303" Offset="0.3"/>
+                        <GradientStop Color="#20030303" Offset="0.65"/>
+                        <GradientStop Color="#00030303" Offset="1"/>
+                    </LinearGradientBrush>
+                </Rectangle.Fill>
+            </Rectangle>
+            <Rectangle IsHitTestVisible="False" Fill="{StaticResource Scanlines}" Opacity="0.55"/>
+
+            <!-- Overview -->
+            <Grid x:Name="PageOverview" Margin="14,18,14,16" RowDefinitions="Auto,*,Auto">
+                <StackPanel Margin="6,0,6,10">
+                    <TextBlock Classes="title" Text="Overview"/>
+                    <TextBlock x:Name="OverviewSub" Classes="sub" Margin="0,4,0,0"/>
+                </StackPanel>
+                <UniformGrid Grid.Row="1" Columns="3" Rows="2">
+                    <ui:MetricCard x:Name="CardCpu"/>
+                    <ui:MetricCard x:Name="CardRam"/>
+                    <ui:MetricCard x:Name="CardGpu"/>
+                    <ui:MetricCard x:Name="CardDisk"/>
+                    <ui:MetricCard x:Name="CardNet"/>
+                    <ui:MetricCard x:Name="CardPing"/>
+                </UniformGrid>
+                <Border Grid.Row="2" Classes="card" Margin="6,6,6,0" Padding="16,12">
+                    <StackPanel>
+                        <DockPanel Margin="0,0,0,8">
+                            <Button DockPanel.Dock="Right" Classes="accent" Content="Diagnose lag" Click="GoDoctor_Click" Padding="14,5"/>
+                            <TextBlock Text="Heaviest apps right now" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                        </DockPanel>
+                        <ItemsControl x:Name="TopApps">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate><UniformGrid Columns="2"/></ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="local:AppGroup">
+                                    <Grid ColumnDefinitions="26,*,80,80,80" Margin="0,3,28,3">
+                                        <Image Source="{Binding Icon}" Width="16" Height="16" HorizontalAlignment="Left"/>
+                                        <TextBlock Grid.Column="1" Text="{Binding Display}" TextTrimming="CharacterEllipsis"/>
+                                        <TextBlock Grid.Column="2" Text="{Binding MemText}" TextAlignment="Right"/>
+                                        <TextBlock Grid.Column="3" Text="{Binding CpuText}" TextAlignment="Right" Classes="sub"/>
+                                        <TextBlock Grid.Column="4" Text="{Binding GpuText}" TextAlignment="Right" Classes="sub"/>
+                                    </Grid>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </Border>
+            </Grid>
+
+            <!-- Processes -->
+            <Grid x:Name="PageProcesses" IsVisible="False" Margin="20,18,20,16" RowDefinitions="Auto,*,Auto" ColumnDefinitions="*,Auto">
+                <DockPanel Grid.ColumnSpan="2" Margin="0,0,0,12" LastChildFill="False">
+                    <TextBlock Classes="title" Text="Processes" VerticalAlignment="Center"/>
+                    <Button DockPanel.Dock="Right" Classes="danger" Content="End task" Click="EndTask_Click" Margin="14,0,0,0" ToolTip.Tip="Delete key"/>
+                    <CheckBox DockPanel.Dock="Right" x:Name="ShowSystemCheck" Content="Show system processes" Margin="18,0,0,0" IsCheckedChanged="ProcFilter_Changed"/>
+                    <CheckBox DockPanel.Dock="Right" x:Name="GroupCheck" Content="Group by app" IsChecked="True" Margin="18,0,0,0" IsCheckedChanged="Group_Changed"/>
+                    <TextBox DockPanel.Dock="Right" x:Name="SearchBox" Width="250" Watermark="Search apps…  (Ctrl+F)" TextChanged="Search_Changed"/>
+                </DockPanel>
+                <Border Grid.Row="1" Classes="card" Padding="2">
+                    <DockPanel>
+                        <Grid DockPanel.Dock="Top" x:Name="ProcHeader" ColumnDefinitions="*,Auto,80,95,75,Auto,Auto,95">
+                            <Button Classes="th" x:Name="ThName" Tag="Name" Content="Name" Click="Sort_Click"/>
+                            <Button Grid.Column="1" Classes="th opt" Width="80" Tag="Kind" Content="Type" Click="Sort_Click"/>
+                            <Button Grid.Column="2" Classes="th num" x:Name="ThCpu" Tag="Cpu" Content="CPU ▾" Click="Sort_Click"/>
+                            <Button Grid.Column="3" Classes="th num" Tag="Mem" Content="Memory" Click="Sort_Click"/>
+                            <Button Grid.Column="4" Classes="th num" Tag="Gpu" Content="GPU" Click="Sort_Click"/>
+                            <Button Grid.Column="5" Classes="th num opt" Width="85" Tag="Vram" Content="VRAM" Click="Sort_Click"/>
+                            <Button Grid.Column="6" Classes="th num opt" Width="95" Tag="Disk" Content="Disk" Click="Sort_Click"/>
+                            <Button Grid.Column="7" Classes="th num" Tag="Faults" Content="Swapping" Click="Sort_Click" ToolTip.Tip="How often the app has to wait for the disk because its memory was swapped out"/>
+                        </Grid>
+                        <Rectangle DockPanel.Dock="Top" Height="1" Fill="{StaticResource Line}"/>
+                        <ListBox x:Name="ProcList" Classes="table" SelectionChanged="ProcList_SelectionChanged">
+                            <ListBox.ContextMenu>
+                                <ContextMenu>
+                                    <MenuItem Header="End task" Click="EndTask_Click"/>
+                                    <MenuItem Header="End process tree" Click="EndTree_Click"/>
+                                    <Separator/>
+                                    <MenuItem Header="Priority: High" Tag="High" Click="Priority_Click"/>
+                                    <MenuItem Header="Priority: Above normal" Tag="AboveNormal" Click="Priority_Click"/>
+                                    <MenuItem Header="Priority: Normal" Tag="Normal" Click="Priority_Click"/>
+                                    <MenuItem Header="Priority: Below normal" Tag="BelowNormal" Click="Priority_Click"/>
+                                    <MenuItem Header="Priority: Low" Tag="Idle" Click="Priority_Click"/>
+                                    <Separator/>
+                                    <MenuItem Header="Open file location" Click="OpenLocation_Click"/>
+                                    <MenuItem Header="Copy path" Click="CopyPath_Click"/>
+                                    <MenuItem Header="Search online" Click="SearchOnline_Click"/>
+                                </ContextMenu>
+                            </ListBox.ContextMenu>
+                            <ListBox.ItemTemplate>
+                                <DataTemplate x:DataType="local:ProcRow">
+                                    <Grid ColumnDefinitions="*,Auto,80,95,75,Auto,Auto,95" Height="30" Background="Transparent">
+                                        <DockPanel Margin="10,0" VerticalAlignment="Center">
+                                            <Image Source="{Binding Icon}" Width="16" Height="16" Margin="0,0,10,0"/>
+                                            <TextBlock VerticalAlignment="Center" TextTrimming="CharacterEllipsis">
+                                                <Run Text="{Binding Name}"/><Run Text="   "/><Run Text="{Binding Sub}" Foreground="{StaticResource SubB}" FontSize="12.5"/>
+                                            </TextBlock>
+                                        </DockPanel>
+                                        <TextBlock Grid.Column="1" Width="80" Text="{Binding Kind}" Classes="sub cell opt"/>
+                                        <Border Grid.Column="2" Background="{Binding CpuHeat}"><TextBlock Classes="num" Text="{Binding CpuText}"/></Border>
+                                        <Border Grid.Column="3" Background="{Binding MemHeat}"><TextBlock Classes="num" Text="{Binding MemText}"/></Border>
+                                        <Border Grid.Column="4" Background="{Binding GpuHeat}"><TextBlock Classes="num" Text="{Binding GpuText}"/></Border>
+                                        <TextBlock Grid.Column="5" Width="85" Classes="num opt" Text="{Binding VramText}"/>
+                                        <Border Grid.Column="6" Width="95" Classes="opt" Background="{Binding DiskHeat}"><TextBlock Classes="num" Text="{Binding DiskText}"/></Border>
+                                        <Border Grid.Column="7" Background="{Binding FaultsHeat}"><TextBlock Classes="num" Text="{Binding FaultsText}"/></Border>
+                                    </Grid>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                    </DockPanel>
+                </Border>
+
+                <!-- Process detail panel -->
+                <Border Grid.Row="1" Grid.Column="1" x:Name="DetailPanel" Classes="card" Width="410" Margin="12,0,0,0" Padding="0" IsVisible="False">
+                    <DockPanel>
+                        <Grid DockPanel.Dock="Top" ColumnDefinitions="Auto,*,Auto" Margin="16,14,10,8">
+                            <Image x:Name="DetIcon" Width="32" Height="32" Margin="0,0,12,0" VerticalAlignment="Center"/>
+                            <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                <TextBlock x:Name="DetTitle" FontSize="18" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                                <TextBlock x:Name="DetSub" Classes="sub" TextTrimming="CharacterEllipsis"/>
+                            </StackPanel>
+                            <Button Grid.Column="2" Content="✕" Padding="10,4" Click="DetailClose_Click" VerticalAlignment="Top" ToolTip.Tip="Close (Esc)"/>
+                        </Grid>
+                        <WrapPanel DockPanel.Dock="Top" Margin="14,0,14,10" ItemSpacing="6" LineSpacing="6">
+                            <Button Classes="danger" Content="End task" Click="EndTask_Click" Padding="12,5"/>
+                            <Button Content="End tree" Click="EndTree_Click" Padding="12,5" ToolTip.Tip="Also ends everything this process started"/>
+                            <Button Content="Open location" Click="OpenLocation_Click" Padding="12,5"/>
+                            <Button Content="Search online" Click="SearchOnline_Click" Padding="12,5"/>
+                            <ComboBox x:Name="DetPriority" PlaceholderText="Priority…" Width="140" SelectionChanged="DetPriority_Changed">
+                                <ComboBoxItem Content="High" Tag="High"/>
+                                <ComboBoxItem Content="Above normal" Tag="AboveNormal"/>
+                                <ComboBoxItem Content="Normal" Tag="Normal"/>
+                                <ComboBoxItem Content="Below normal" Tag="BelowNormal"/>
+                                <ComboBoxItem Content="Low" Tag="Idle"/>
+                            </ComboBox>
+                        </WrapPanel>
+                        <ScrollViewer>
+                            <StackPanel Margin="16,0,16,16" Spacing="14">
+                                <Border Background="#1A1816" CornerRadius="8" Padding="12,10">
+                                    <StackPanel Spacing="6">
+                                        <TextBlock Text="WHAT IS IT?" Classes="cardtitle" Margin="0"/>
+                                        <TextBlock x:Name="DetWhat" TextWrapping="Wrap" LineHeight="20"/>
+                                        <TextBlock x:Name="DetSafety" TextWrapping="Wrap" FontWeight="SemiBold"/>
+                                    </StackPanel>
+                                </Border>
+                                <ItemsControl x:Name="DetSections">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="local:DetailSection">
+                                            <StackPanel Margin="0,0,0,14">
+                                                <TextBlock Text="{Binding Header}" Classes="cardtitle"/>
+                                                <ItemsControl ItemsSource="{Binding Lines}">
+                                                    <ItemsControl.ItemTemplate>
+                                                        <DataTemplate x:DataType="local:DetailLine">
+                                                            <Grid ColumnDefinitions="140,*" Margin="0,2">
+                                                                <TextBlock Text="{Binding Key}" Classes="sub"/>
+                                                                <SelectableTextBlock Grid.Column="1" Text="{Binding Value}" TextWrapping="Wrap"/>
+                                                            </Grid>
+                                                        </DataTemplate>
+                                                    </ItemsControl.ItemTemplate>
+                                                </ItemsControl>
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                                <StackPanel x:Name="DetConnBox">
+                                    <TextBlock x:Name="DetConnTitle" Classes="cardtitle"/>
+                                    <ItemsControl x:Name="DetConns">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="x:String">
+                                                <SelectableTextBlock Text="{Binding}" FontFamily="Cascadia Mono, Consolas, DejaVu Sans Mono, monospace" FontSize="12" Margin="0,1"/>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
+                            </StackPanel>
+                        </ScrollViewer>
+                    </DockPanel>
+                </Border>
+                <TextBlock Grid.Row="2" Grid.ColumnSpan="2" x:Name="ProcStatus" Classes="sub" Margin="4,10,0,0" TextTrimming="CharacterEllipsis"/>
+            </Grid>
+
+            <!-- Lag Doctor -->
+            <DockPanel x:Name="PageDoctor" IsVisible="False" Margin="20,18,20,16">
+                <DockPanel DockPanel.Dock="Top" Margin="0,0,0,14" LastChildFill="False">
+                    <StackPanel>
+                        <TextBlock Classes="title" Text="Lag Doctor"/>
+                        <TextBlock Classes="sub" Margin="0,4,0,0" Text="Checks the last 10 seconds for the usual causes of lag and stutter. Leave it open while you play, then look here."/>
+                    </StackPanel>
+                    <Button DockPanel.Dock="Right" Classes="accent" Content="Scan again" Click="Rescan_Click" VerticalAlignment="Center" Margin="8,0,0,0"/>
+                    <Button DockPanel.Dock="Right" Content="Copy report" Click="CopyReport_Click" VerticalAlignment="Center" Margin="8,0,0,0"
+                            ToolTip.Tip="Copies a text summary you can paste into Discord, a forum or a support ticket"/>
+                    <ComboBox DockPanel.Dock="Right" x:Name="GameCombo" Width="240" VerticalAlignment="Center" DropDownOpened="GameCombo_DropDownOpened" SelectionChanged="GameCombo_SelectionChanged"/>
+                    <TextBlock DockPanel.Dock="Right" Text="Game:" VerticalAlignment="Center" Classes="sub" Margin="0,0,8,0"/>
+                </DockPanel>
+                <Border DockPanel.Dock="Top" x:Name="VerdictBorder" CornerRadius="10" Padding="18,14" Margin="0,0,0,12" BorderThickness="1"
+                        Background="{StaticResource Panel}" BorderBrush="{StaticResource Line}">
+                    <StackPanel>
+                        <TextBlock x:Name="VerdictTitle" FontSize="19" FontWeight="SemiBold" TextWrapping="Wrap" Text="Collecting data…"/>
+                        <TextBlock x:Name="VerdictText" Classes="sub" TextWrapping="Wrap" Margin="0,4,0,0"/>
+                        <TextBlock x:Name="GameLine" Margin="0,8,0,0" TextWrapping="Wrap"/>
+                    </StackPanel>
+                </Border>
+                <ScrollViewer x:Name="FindingsScroll">
+                    <ItemsControl x:Name="FindingsList">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="local:Finding">
+                                <Border Classes="card" Padding="0" Margin="0,0,8,8">
+                                    <Grid ColumnDefinitions="5,*,Auto">
+                                        <Border Background="{Binding SeverityBrush}" CornerRadius="10,0,0,10"/>
+                                        <StackPanel Grid.Column="1" Margin="16,12">
+                                            <StackPanel Orientation="Horizontal" Spacing="10">
+                                                <Border Background="{Binding SeverityBrush}" CornerRadius="4" Padding="6,1" VerticalAlignment="Center">
+                                                    <TextBlock Text="{Binding SeverityLabel}" FontSize="11" FontWeight="Bold" Foreground="#0E0D0C"/>
+                                                </Border>
+                                                <TextBlock Text="{Binding Title}" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center" TextWrapping="Wrap"/>
+                                            </StackPanel>
+                                            <TextBlock Text="{Binding Detail}" Classes="sub" TextWrapping="Wrap" Margin="0,6,0,0" LineHeight="20"/>
+                                        </StackPanel>
+                                        <Button Grid.Column="2" Content="{Binding ActionLabel}" IsVisible="{Binding HasAction}" Tag="{Binding}"
+                                                Click="FindingAction_Click" VerticalAlignment="Center" Margin="0,0,16,0"/>
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </ScrollViewer>
+            </DockPanel>
+
+            <!-- Game Boost -->
+            <Grid x:Name="PageBoost" IsVisible="False" Margin="20,18,20,16" ColumnDefinitions="*,380">
+                <DockPanel Margin="0,0,18,0">
+                    <StackPanel DockPanel.Dock="Top" Margin="0,0,0,14">
+                        <TextBlock Classes="title" Text="Game Boost"/>
+                        <TextBlock Classes="sub" Margin="0,4,0,0" TextWrapping="Wrap" Text="Tick the apps you don't need while gaming, then close them all in one click. Your picks are remembered for next time."/>
+                    </StackPanel>
+                    <DockPanel DockPanel.Dock="Bottom" Margin="0,12,0,0" LastChildFill="False">
+                        <Button Content="Select suggested" Click="BoostSuggest_Click" ToolTip.Tip="Ticks apps using 400 MB+ that are usually safe to close while gaming"/>
+                        <Button Content="Clear" Click="BoostClear_Click" Margin="8,0,0,0"/>
+                        <Button Content="Re-sort" Click="BoostRefresh_Click" Margin="8,0,0,0"/>
+                        <Button DockPanel.Dock="Right" Classes="accent" Content="Close selected apps" Click="BoostClose_Click"/>
+                        <TextBlock DockPanel.Dock="Right" x:Name="BoostTotal" Classes="sub" VerticalAlignment="Center" Margin="0,0,14,0"/>
+                    </DockPanel>
+                    <Border Classes="card" Padding="6">
+                        <ListBox x:Name="BoostList" Classes="table">
+                            <ListBox.ItemTemplate>
+                                <DataTemplate x:DataType="local:BoostItem">
+                                    <DockPanel Margin="10,7">
+                                        <CheckBox IsChecked="{Binding Checked, Mode=TwoWay}" VerticalAlignment="Center" MinWidth="0" Padding="0"/>
+                                        <Image Source="{Binding Icon}" Width="18" Height="18" Margin="10,0"/>
+                                        <TextBlock DockPanel.Dock="Right" Text="{Binding InfoText}" Classes="sub" VerticalAlignment="Center"/>
+                                        <StackPanel VerticalAlignment="Center">
+                                            <TextBlock Text="{Binding Name}"/>
+                                            <TextBlock Text="{Binding Note}" Foreground="{StaticResource WarnB}" FontSize="12.5" IsVisible="{Binding HasNote}"/>
+                                        </StackPanel>
+                                    </DockPanel>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                    </Border>
+                </DockPanel>
+                <ScrollViewer Grid.Column="1">
+                    <StackPanel Spacing="12">
+                        <Border Classes="card">
+                            <StackPanel>
+                                <TextBlock Text="GAME" Classes="cardtitle"/>
+                                <TextBlock x:Name="BoostGame" FontSize="17" FontWeight="SemiBold" TextWrapping="Wrap" Text="No game detected"/>
+                                <TextBlock x:Name="BoostGameStats" Classes="sub" TextWrapping="Wrap" Margin="0,4,0,12"/>
+                                <Button Content="Give game high CPU priority" Click="GamePriority_Click"/>
+                                <TextBlock Classes="sub" FontSize="12.5" TextWrapping="Wrap" Margin="0,8,0,0"
+                                           Text="Lets the game win when it competes with background apps for CPU. Resets when the game restarts. Change the game on the Lag Doctor tab."/>
+                            </StackPanel>
+                        </Border>
+                        <Border Classes="card">
+                            <StackPanel>
+                                <TextBlock x:Name="PowerTitle" Text="POWER PLAN" Classes="cardtitle"/>
+                                <TextBlock x:Name="PowerCurrent" Text="Loading…" Margin="0,0,0,10"/>
+                                <DockPanel>
+                                    <Button DockPanel.Dock="Right" Content="Apply" Click="PowerApply_Click" Margin="8,0,0,0"/>
+                                    <ComboBox x:Name="PowerCombo" HorizontalAlignment="Stretch"/>
+                                </DockPanel>
+                                <Button x:Name="AddHpBtn" Content="Add 'High performance' plan" Click="PowerAddHp_Click" Margin="0,10,0,0" IsVisible="False"/>
+                                <TextBlock x:Name="PowerNote" Classes="sub" FontSize="12.5" TextWrapping="Wrap" Margin="0,10,0,0"
+                                           Text="High performance keeps the CPU at full speed instead of ramping up and down. It uses a bit more power."/>
+                            </StackPanel>
+                        </Border>
+                        <Border Classes="card" x:Name="BoostResultCard" IsVisible="False">
+                            <StackPanel>
+                                <TextBlock Text="RESULT" Classes="cardtitle"/>
+                                <TextBlock x:Name="BoostResult" TextWrapping="Wrap"/>
+                            </StackPanel>
+                        </Border>
+                        <Border Classes="card">
+                            <StackPanel>
+                                <TextBlock Text="QUICK TIPS FOR SMOOTHER GAMES" Classes="cardtitle"/>
+                                <TextBlock Classes="sub" TextWrapping="Wrap" LineHeight="21"
+                                           Text="• Roblox: lower Graphics Quality in the in-game menu, and avoid huge places with lots of players if RAM is tight.&#10;• Close browser tabs: each one can hold 100–500 MB.&#10;• Turn off clip recording (Medal, ShadowPlay) when RAM is tight.&#10;• Use a cable instead of Wi‑Fi for steadier ping.&#10;• Restart your PC every few days to clear leaked memory."/>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </ScrollViewer>
+            </Grid>
+
+            <!-- Storage -->
+            <DockPanel x:Name="PageStorage" IsVisible="False" Margin="20,18,20,16">
+                <DockPanel DockPanel.Dock="Top" Margin="0,0,0,12" LastChildFill="False">
+                    <StackPanel>
+                        <TextBlock Classes="title" Text="Storage"/>
+                        <TextBlock Classes="sub" Margin="0,4,0,0" Text="See exactly what's filling your drives: every app and game, every folder, every big file."/>
+                    </StackPanel>
+                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Spacing="4">
+                        <RadioButton x:Name="StTabApps" Classes="pill" GroupName="st" Tag="Apps" IsChecked="True" IsCheckedChanged="StorageTab_Changed" Content="Apps &amp; games"/>
+                        <RadioButton x:Name="StTabExplore" Classes="pill" GroupName="st" Tag="Explore" IsCheckedChanged="StorageTab_Changed" Content="Explore drive"/>
+                        <RadioButton x:Name="StTabClean" Classes="pill" GroupName="st" Tag="Clean" IsCheckedChanged="StorageTab_Changed" Content="Cleanup"/>
+                    </StackPanel>
+                </DockPanel>
+                <ItemsControl x:Name="DrivesList" DockPanel.Dock="Top" Margin="0,0,0,12">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate><WrapPanel ItemSpacing="10" LineSpacing="10"/></ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="local:DriveRow">
+                            <Border Classes="card" Padding="14,10" Width="262">
+                                <StackPanel>
+                                    <DockPanel>
+                                        <TextBlock DockPanel.Dock="Right" Text="{Binding PctText}" Classes="sub"/>
+                                        <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                                    </DockPanel>
+                                    <Panel Margin="0,8,0,6" Width="230" HorizontalAlignment="Left">
+                                        <Border Height="6" CornerRadius="3" Background="{StaticResource Panel2}"/>
+                                        <Border Height="6" CornerRadius="3" Background="{Binding BarBrush}" Width="{Binding BarWidth}" HorizontalAlignment="Left"/>
+                                    </Panel>
+                                    <TextBlock Text="{Binding Detail}" Classes="sub" FontSize="13"/>
+                                </StackPanel>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+
+                <Panel>
+                    <!-- Apps & games -->
+                    <DockPanel x:Name="StApps">
+                        <DockPanel DockPanel.Dock="Top" Margin="0,0,0,10" LastChildFill="False">
+                            <TextBox x:Name="AppSearch" Width="260" Watermark="Search apps and games…" TextChanged="AppSearch_Changed"/>
+                            <ComboBox x:Name="AppKind" Width="170" Margin="10,0,0,0" SelectedIndex="0" SelectionChanged="AppKind_Changed">
+                                <ComboBoxItem Content="Everything"/>
+                                <ComboBoxItem Content="Games only"/>
+                                <ComboBoxItem Content="Apps only"/>
+                                <ComboBoxItem Content="System packages"/>
+                            </ComboBox>
+                            <Button DockPanel.Dock="Right" Classes="danger" Content="Uninstall" Click="AppUninstall_Click" Margin="8,0,0,0"/>
+                            <Button DockPanel.Dock="Right" Content="Open folder" Click="AppOpen_Click"/>
+                        </DockPanel>
+                        <TextBlock DockPanel.Dock="Bottom" x:Name="AppStatus" Classes="sub" Margin="4,10,0,0" TextWrapping="Wrap"/>
+                        <Border Classes="card" Padding="2">
+                            <DockPanel>
+                                <Grid DockPanel.Dock="Top" ColumnDefinitions="*,80,100,140,1.6*">
+                                    <Button Classes="th" Tag="Name" Content="Name" Click="AppSort_Click"/>
+                                    <Button Grid.Column="1" Classes="th" Tag="Source" Content="Type" Click="AppSort_Click"/>
+                                    <Button Grid.Column="2" Classes="th num" Tag="Size" Content="Size ▾" x:Name="AppThSize" Click="AppSort_Click"/>
+                                    <Button Grid.Column="3" Classes="th" Tag="Installed" Content="Installed / updated" Click="AppSort_Click"/>
+                                    <Button Grid.Column="4" Classes="th" Tag="Folder" Content="Folder" Click="AppSort_Click"/>
+                                </Grid>
+                                <Rectangle DockPanel.Dock="Top" Height="1" Fill="{StaticResource Line}"/>
+                                <ListBox x:Name="AppList" Classes="table" DoubleTapped="AppOpen_Click">
+                                    <ListBox.ItemTemplate>
+                                        <DataTemplate x:DataType="local:InstalledApp">
+                                            <Grid ColumnDefinitions="*,80,100,140,1.6*" Height="30" Background="Transparent">
+                                                <StackPanel Orientation="Horizontal" Margin="10,0" VerticalAlignment="Center" Spacing="10">
+                                                    <Image Source="{Binding Icon}" Width="16" Height="16"/>
+                                                    <TextBlock Text="{Binding Name}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                                    <TextBlock Text="{Binding Publisher}" Classes="sub" FontSize="12.5" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                                </StackPanel>
+                                                <TextBlock Grid.Column="1" Text="{Binding Source}" Classes="sub cell"/>
+                                                <TextBlock Grid.Column="2" Text="{Binding SizeText}" Classes="num"/>
+                                                <TextBlock Grid.Column="3" Text="{Binding InstalledText}" Classes="sub cell"/>
+                                                <TextBlock Grid.Column="4" Text="{Binding FolderText}" Classes="sub cell"/>
+                                            </Grid>
+                                        </DataTemplate>
+                                    </ListBox.ItemTemplate>
+                                </ListBox>
+                            </DockPanel>
+                        </Border>
+                    </DockPanel>
+
+                    <!-- Explore drive -->
+                    <Grid x:Name="StExplore" IsVisible="False" ColumnDefinitions="*,400">
+                        <DockPanel Margin="0,0,14,0">
+                            <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+                                <ComboBox x:Name="ScanDrive" Width="210"/>
+                                <Button x:Name="ScanBtn" Classes="accent" Content="Scan drive" Click="Scan_Click" Margin="8,0,0,0"/>
+                                <TextBlock x:Name="ScanStatus" Classes="sub" VerticalAlignment="Center" Margin="12,0,0,0" TextTrimming="CharacterEllipsis"
+                                           Text="Pick a drive and press Scan. A full drive takes around 10–60 seconds."/>
+                            </DockPanel>
+                            <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+                                <Button x:Name="UpBtn" Content="↑  Up" Click="DirUp_Click" IsEnabled="False" Padding="12,5"/>
+                                <Button DockPanel.Dock="Right" Content="Open folder" Click="DirOpen_Click" Padding="12,5"/>
+                                <TextBlock x:Name="CrumbText" VerticalAlignment="Center" Margin="12,0" TextTrimming="CharacterEllipsis" FontWeight="SemiBold"/>
+                            </DockPanel>
+                            <Border Classes="card" Padding="2">
+                                <DockPanel>
+                                    <Grid DockPanel.Dock="Top" ColumnDefinitions="*,170,90,65,90">
+                                        <TextBlock Text="Folder (double-click to open)" Classes="sub" FontWeight="SemiBold" Margin="10,8" FontSize="13"/>
+                                        <TextBlock Grid.Column="2" Text="Size" Classes="sub num" FontWeight="SemiBold" FontSize="13"/>
+                                        <TextBlock Grid.Column="3" Text="%" Classes="sub num" FontWeight="SemiBold" FontSize="13"/>
+                                        <TextBlock Grid.Column="4" Text="Files" Classes="sub num" FontWeight="SemiBold" FontSize="13"/>
+                                    </Grid>
+                                    <Rectangle DockPanel.Dock="Top" Height="1" Fill="{StaticResource Line}"/>
+                                    <ListBox x:Name="DirList" Classes="table" DoubleTapped="DirList_DoubleTapped">
+                                        <ListBox.ItemTemplate>
+                                            <DataTemplate x:DataType="local:DirRow">
+                                                <Grid ColumnDefinitions="*,170,90,65,90" Height="30" Background="Transparent">
+                                                    <StackPanel Orientation="Horizontal" Margin="10,0" VerticalAlignment="Center" Spacing="10">
+                                                        <TextBlock Text="{Binding Glyph}" Foreground="{StaticResource Accent}" VerticalAlignment="Center"/>
+                                                        <TextBlock Text="{Binding Name}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                                    </StackPanel>
+                                                    <Panel Grid.Column="1" VerticalAlignment="Center" Margin="8,0" Width="150" HorizontalAlignment="Left">
+                                                        <Border Height="8" CornerRadius="2" Background="{StaticResource Panel2}"/>
+                                                        <Border Height="8" CornerRadius="2" Background="{StaticResource Accent}" Width="{Binding BarWidth}" HorizontalAlignment="Left"/>
+                                                    </Panel>
+                                                    <TextBlock Grid.Column="2" Text="{Binding SizeText}" Classes="num"/>
+                                                    <TextBlock Grid.Column="3" Text="{Binding PctText}" Classes="num sub"/>
+                                                    <TextBlock Grid.Column="4" Text="{Binding FilesText}" Classes="num sub"/>
+                                                </Grid>
+                                            </DataTemplate>
+                                        </ListBox.ItemTemplate>
+                                    </ListBox>
+                                </DockPanel>
+                            </Border>
+                        </DockPanel>
+                        <Grid Grid.Column="1" RowDefinitions="3*,2*">
+                            <Border Classes="card" Padding="12,10" Margin="0,0,0,12">
+                                <DockPanel>
+                                    <TextBlock DockPanel.Dock="Top" Text="BIGGEST FILES  ·  double-click to show" Classes="cardtitle"/>
+                                    <ListBox x:Name="BigList" Classes="table" DoubleTapped="BigFile_DoubleTapped">
+                                        <ListBox.ItemTemplate>
+                                            <DataTemplate x:DataType="local:BigFileRow">
+                                                <DockPanel Margin="4,5">
+                                                    <TextBlock DockPanel.Dock="Right" Text="{Binding SizeText}" VerticalAlignment="Center" Margin="8,0,6,0"/>
+                                                    <StackPanel>
+                                                        <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis"/>
+                                                        <TextBlock Text="{Binding Folder}" Classes="sub" FontSize="12" TextTrimming="CharacterEllipsis"/>
+                                                    </StackPanel>
+                                                </DockPanel>
+                                            </DataTemplate>
+                                        </ListBox.ItemTemplate>
+                                    </ListBox>
+                                </DockPanel>
+                            </Border>
+                            <Border Grid.Row="1" Classes="card" Padding="12,10">
+                                <DockPanel>
+                                    <TextBlock DockPanel.Dock="Top" Text="SPACE BY FILE TYPE" Classes="cardtitle"/>
+                                    <ScrollViewer>
+                                        <ItemsControl x:Name="TypesList">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate x:DataType="local:TypeRow">
+                                                    <Grid ColumnDefinitions="110,*,80" Margin="0,3">
+                                                        <TextBlock Text="{Binding Ext}" TextTrimming="CharacterEllipsis"/>
+                                                        <Panel Grid.Column="1" VerticalAlignment="Center" Margin="6,0">
+                                                            <Border Height="6" CornerRadius="2" Background="{StaticResource Panel2}"/>
+                                                            <Border Height="6" CornerRadius="2" Background="{StaticResource Accent}" Width="{Binding BarWidth}" HorizontalAlignment="Left"/>
+                                                        </Panel>
+                                                        <TextBlock Grid.Column="2" Text="{Binding SizeText}" TextAlignment="Right"/>
+                                                    </Grid>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </ScrollViewer>
+                                </DockPanel>
+                            </Border>
+                        </Grid>
+                    </Grid>
+
+                    <!-- Cleanup -->
+                    <DockPanel x:Name="StClean" IsVisible="False">
+                        <DockPanel DockPanel.Dock="Top" Margin="0,0,0,10" LastChildFill="False">
+                            <TextBlock x:Name="CleanStatus" VerticalAlignment="Center" FontWeight="SemiBold"/>
+                            <Button DockPanel.Dock="Right" Content="Measure again" Click="CleanRefresh_Click"/>
+                        </DockPanel>
+                        <ScrollViewer>
+                            <ItemsControl x:Name="CleanList">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="local:CleanupItem">
+                                        <Border Classes="card" Margin="0,0,8,8" Padding="16,12">
+                                            <DockPanel>
+                                                <Button DockPanel.Dock="Right" Classes="accent" Content="Clean" Tag="{Binding}" Click="CleanItem_Click"
+                                                        IsVisible="{Binding CanClean}" Margin="8,0,0,0" VerticalAlignment="Center" Width="80" HorizontalContentAlignment="Center"/>
+                                                <Button DockPanel.Dock="Right" Content="Open" Tag="{Binding}" Click="CleanOpen_Click" Margin="8,0,0,0" VerticalAlignment="Center" Width="70" HorizontalContentAlignment="Center"/>
+                                                <TextBlock DockPanel.Dock="Right" Text="{Binding SizeText}" FontSize="18" FontWeight="SemiBold" VerticalAlignment="Center" Margin="12,0,4,0" MinWidth="90" TextAlignment="Right"/>
+                                                <StackPanel>
+                                                    <StackPanel Orientation="Horizontal" Spacing="10">
+                                                        <TextBlock Text="{Binding Name}" FontSize="15.5" FontWeight="SemiBold"/>
+                                                        <TextBlock Text="{Binding AdminTag}" Foreground="{StaticResource WarnB}" FontSize="12.5" VerticalAlignment="Center"/>
+                                                    </StackPanel>
+                                                    <TextBlock Text="{Binding Description}" Classes="sub" TextWrapping="Wrap" Margin="0,4,0,0"/>
+                                                </StackPanel>
+                                            </DockPanel>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </ScrollViewer>
+                    </DockPanel>
+                </Panel>
+            </DockPanel>
+
+            <!-- Startup -->
+            <DockPanel x:Name="PageStartup" IsVisible="False" Margin="20,18,20,16">
+                <DockPanel DockPanel.Dock="Top" Margin="0,0,0,14" LastChildFill="False">
+                    <StackPanel>
+                        <TextBlock Classes="title" Text="Startup apps"/>
+                        <TextBlock Classes="sub" Margin="0,4,0,0" TextWrapping="Wrap" Text="Apps that launch by themselves when you sign in. Turning off ones you don't need frees RAM and speeds up boot. Changes apply next sign-in."/>
+                    </StackPanel>
+                    <Button DockPanel.Dock="Right" Content="Refresh" Click="StartupRefresh_Click" VerticalAlignment="Center"/>
+                </DockPanel>
+                <TextBlock DockPanel.Dock="Bottom" x:Name="StartupStatus" Classes="sub" Margin="4,10,0,0" TextWrapping="Wrap"/>
+                <Border Classes="card" Padding="2">
+                    <DockPanel>
+                        <Grid DockPanel.Dock="Top" ColumnDefinitions="60,260,170,*">
+                            <TextBlock Text="On" Classes="sub" FontWeight="SemiBold" Margin="14,8" FontSize="13"/>
+                            <TextBlock Grid.Column="1" Text="Name" Classes="sub" FontWeight="SemiBold" Margin="8,8" FontSize="13"/>
+                            <TextBlock Grid.Column="2" Text="For" Classes="sub" FontWeight="SemiBold" Margin="8,8" FontSize="13"/>
+                            <TextBlock Grid.Column="3" Text="Command" Classes="sub" FontWeight="SemiBold" Margin="8,8" FontSize="13"/>
+                        </Grid>
+                        <Rectangle DockPanel.Dock="Top" Height="1" Fill="{StaticResource Line}"/>
+                        <ListBox x:Name="StartupList" Classes="table">
+                            <ListBox.ItemTemplate>
+                                <DataTemplate x:DataType="local:StartupItem">
+                                    <Grid ColumnDefinitions="60,260,170,*" Height="32" Background="Transparent">
+                                        <CheckBox IsChecked="{Binding Enabled, Mode=OneWay}" IsEnabled="{Binding CanChange}" Click="StartupToggle_Click"
+                                                  HorizontalAlignment="Center" VerticalAlignment="Center" MinWidth="0" Padding="0"/>
+                                        <StackPanel Grid.Column="1" Orientation="Horizontal" Margin="8,0" VerticalAlignment="Center" Spacing="10">
+                                            <Image Source="{Binding Icon}" Width="16" Height="16"/>
+                                            <TextBlock Text="{Binding Name}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                        </StackPanel>
+                                        <TextBlock Grid.Column="2" Text="{Binding Where}" Classes="sub cell"/>
+                                        <TextBlock Grid.Column="3" Text="{Binding Command}" Classes="sub cell"/>
+                                    </Grid>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                    </DockPanel>
+                </Border>
+            </DockPanel>
+
+            <!-- Settings -->
+            <ScrollViewer x:Name="PageSettings" IsVisible="False">
+                <StackPanel Margin="20,18,20,16" Spacing="12" MaxWidth="760" HorizontalAlignment="Left">
+                    <TextBlock Classes="title" Text="Settings"/>
+                    <Border Classes="card">
+                        <StackPanel Spacing="12">
+                            <TextBlock Text="GENERAL" Classes="cardtitle" Margin="0"/>
+                            <DockPanel>
+                                <ComboBox DockPanel.Dock="Right" x:Name="RefreshCombo" Width="190" SelectionChanged="RefreshCombo_Changed">
+                                    <ComboBoxItem Content="Fast (0.5 s)" Tag="500"/>
+                                    <ComboBoxItem Content="Normal (1 s)" Tag="1000"/>
+                                    <ComboBoxItem Content="Relaxed (2 s)" Tag="2000"/>
+                                    <ComboBoxItem Content="Battery saver (5 s)" Tag="5000"/>
+                                </ComboBox>
+                                <StackPanel>
+                                    <TextBlock Text="Update speed"/>
+                                    <TextBlock Classes="sub" FontSize="13" TextWrapping="Wrap" Margin="0,0,12,0" Text="Slower = Pulse itself uses less CPU. When Pulse is minimized it automatically slows to every 5 s."/>
+                                </StackPanel>
+                            </DockPanel>
+                            <CheckBox x:Name="StartWithOsCheck" Content="Start Pulse when I sign in (starts minimized)" IsCheckedChanged="StartWithOs_Changed"/>
+                            <CheckBox x:Name="CloseToTrayCheck" Content="Closing the window keeps Pulse running in the tray" IsCheckedChanged="CloseToTray_Changed"/>
+                            <DockPanel>
+                                <Button DockPanel.Dock="Right" Content="Apply" Click="PingHost_Click" Margin="8,0,0,0"/>
+                                <TextBox DockPanel.Dock="Right" x:Name="PingHostBox" Width="190"/>
+                                <StackPanel>
+                                    <TextBlock Text="Ping server"/>
+                                    <TextBlock Classes="sub" FontSize="13" Text="Used for the ping card and Lag Doctor's internet check."/>
+                                </StackPanel>
+                            </DockPanel>
+                        </StackPanel>
+                    </Border>
+                    <Border Classes="card">
+                        <StackPanel Spacing="12">
+                            <TextBlock Text="UPDATES" Classes="cardtitle" Margin="0"/>
+                            <CheckBox x:Name="AutoUpdateCheck" Content="Check for updates automatically and ask before installing" IsCheckedChanged="AutoUpdate_Changed"/>
+                            <DockPanel>
+                                <Button DockPanel.Dock="Right" Content="Check now" Click="CheckUpdates_Click"/>
+                                <TextBlock x:Name="UpdateStatus" Classes="sub" VerticalAlignment="Center" TextWrapping="Wrap"/>
+                            </DockPanel>
+                        </StackPanel>
+                    </Border>
+                    <Border Classes="card">
+                        <StackPanel Spacing="8">
+                            <TextBlock Text="KEYBOARD SHORTCUTS" Classes="cardtitle" Margin="0"/>
+                            <TextBlock Classes="sub" LineHeight="21" Text="Ctrl+1 … Ctrl+7  switch pages&#10;Ctrl+F  search processes&#10;Delete  end the selected app&#10;Esc  close the detail panel&#10;Ctrl+O  mini overlay&#10;F5  re-scan (Lag Doctor) / refresh"/>
+                        </StackPanel>
+                    </Border>
+                    <Border Classes="card">
+                        <StackPanel Spacing="10">
+                            <TextBlock Text="ABOUT" Classes="cardtitle" Margin="0"/>
+                            <TextBlock x:Name="AboutText" TextWrapping="Wrap"/>
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <Button Content="Open on GitHub" Click="OpenGithub_Click"/>
+                                <Button Content="Open settings folder" Click="OpenDataFolder_Click"/>
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </ScrollViewer>
+        </Panel>
+    </Grid>
+</Window>

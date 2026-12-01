@@ -1,0 +1,86 @@
+using System.Diagnostics;
+using System.Text;
+
+namespace Pulse;
+
+/// <summary>
+/// Pulse --selftest [--out file]: exercises the platform backend without opening a window and prints a
+/// report. Used by the release build to prove each platform works on a real machine.
+/// </summary>
+internal static class SelfTest
+{
+    public static int Run(string[] args)
+    {
+        var sb = new StringBuilder();
+        int failures = 0;
+        void Check(string what, bool ok, string detail)
+        {
+            sb.AppendLine($"{(ok ? "PASS" : "FAIL")}  {what}: {detail}");
+            if (!ok) failures++;
+        }
+        try
+        {
+            var sw = Stopwatch.StartNew();
+            var plat = IPlatform.Create();
+            sb.AppendLine($"Pulse {Updater.Current} self-test on {plat.Name} ({Environment.OSVersion}), {Environment.ProcessorCount} CPUs, admin={plat.IsAdmin}");
+            Snapshot s = plat.Sample();
+            var times = new List<double>();
+            for (int i = 0; i < 3; i++)
+            {
+                Thread.Sleep(1000);
+                var t = Stopwatch.StartNew();
+                s = plat.Sample();
+                times.Add(t.Elapsed.TotalMilliseconds);
+            }
+            Check("sample", s.Procs.Count > 5, $"{s.ProcessCount} processes, {s.ThreadCount} threads, sample took {times.Average():0} ms");
+            Check("cpu", s.Cpu >= 0 && s.Cpu <= 100, $"{s.Cpu:0.0}%  {s.CpuGHz:0.00} GHz  temp {(s.CpuTempC is double c ? $"{c:0}°C" : "n/a")}");
+            Check("ram", s.RamTotal > 0 && s.RamAvail <= s.RamTotal, $"{(s.RamTotal - s.RamAvail) / Fmt.GB:0.0} / {s.RamTotal / Fmt.GB:0.0} GB, swapping {s.PagesIn:0}/s");
+            Check("disk+net", s.DiskActive >= 0, $"disk {s.DiskActive:0}% {Fmt.Rate(s.DiskBytes)}, net ↓{Fmt.Rate(s.NetRx)} ↑{Fmt.Rate(s.NetTx)}");
+            sb.AppendLine($"INFO  gpu: {(s.GpuName.Length > 0 ? s.GpuName : "none detected")} {s.Gpu:0}%  vram {Fmt.Bytes(s.VramUsed)}");
+            sb.AppendLine($"INFO  uptime {Fmt.Span(s.Uptime)}");
+
+            var apps = AppGroup.Build(s);
+            sb.AppendLine("INFO  top apps: " + string.Join(", ", apps.OrderByDescending(a => a.Mem).Take(6).Select(a => $"{a.Display} {Fmt.Bytes(a.Mem)}")));
+            var mine = s.Procs.FirstOrDefault(p => p.Pid == Environment.ProcessId);
+            Check("self found", mine != null, mine != null ? $"{mine.Display} ({mine.Exe}) {Fmt.Bytes(mine.PrivateWs)}" : "missing");
+            if (mine != null)
+            {
+                var d = plat.Details(mine, s);
+                Check("details", d.Sections.Count >= 2, string.Join(" | ", d.Sections.Select(x => $"{x.Header}:{x.Lines.Count}")));
+            }
+
+            var drives = plat.Drives();
+            Check("drives", drives.Count > 0, string.Join(", ", drives.Select(d => $"{d.Title} {d.Detail}")));
+            var installed = plat.InstalledApps();
+            sb.AppendLine($"INFO  installed: {installed.Count} ({string.Join(", ", installed.GroupBy(a => a.Source).Select(g => $"{g.Key} {g.Count()}"))})");
+            var startup = plat.Startup();
+            sb.AppendLine($"INFO  startup items: {startup.Count}");
+            var clean = plat.CleanupItems();
+            sb.AppendLine("INFO  cleanup: " + string.Join(", ", clean.Select(c => $"{c.Name} {Fmt.Bytes(plat.Measure(c))}")));
+            sb.AppendLine($"INFO  power plans: {string.Join(", ", plat.PowerPlans().Select(p => p.Name + (p.Active ? "*" : "")))}");
+
+            if (drives.Count > 0)
+            {
+                var root = OperatingSystem.IsWindows() ? Environment.GetFolderPath(Environment.SpecialFolder.UserProfile) : "/usr";
+                var t = Stopwatch.StartNew();
+                var r = new StorageScanner(plat.ScanExclusions(root)).Scan(root, CancellationToken.None);
+                Check("scanner", r.Files > 0, $"{root}: {r.Files:N0} files, {Fmt.Bytes(r.Root.Size)} in {t.Elapsed.TotalSeconds:0.0} s");
+            }
+
+            var findings = LagDoctor.Analyze(plat, new[] { s }, null, apps, null);
+            Check("lag doctor", findings.Count > 0, string.Join(" | ", findings.Take(4).Select(f => $"[{f.SeverityLabel}] {f.Title}")));
+            sb.AppendLine($"INFO  memory used by Pulse: {Fmt.Bytes(Environment.WorkingSet)}, total {sw.Elapsed.TotalSeconds:0.0} s");
+        }
+        catch (Exception ex)
+        {
+            sb.AppendLine("FAIL  crashed: " + ex);
+            failures++;
+        }
+        sb.AppendLine(failures == 0 ? "RESULT: all checks passed" : $"RESULT: {failures} check(s) failed");
+
+        var text = sb.ToString();
+        Console.Out.Write(text);
+        if (Program.Arg("--out") is { } outFile) File.WriteAllText(outFile, text);
+        return failures == 0 ? 0 : 1;
+    }
+}

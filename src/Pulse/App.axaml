@@ -1,0 +1,270 @@
+<Application xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="Pulse.App"
+             RequestedThemeVariant="Dark"
+             Name="Pulse">
+    <Application.Resources>
+        <ResourceDictionary>
+            <FontFamily x:Key="TitleFont">avares://Pulse/Assets/Fonts#Cinzel</FontFamily>
+
+            <!-- Palette from the artwork: pitch black, sepia bronze, bone white -->
+            <SolidColorBrush x:Key="Bg" Color="#030303"/>
+            <SolidColorBrush x:Key="SideBg" Color="#0E0D0C"/>
+            <SolidColorBrush x:Key="Panel" Color="#A60C0B0A"/>
+            <SolidColorBrush x:Key="Panel2" Color="#1A1816"/>
+            <SolidColorBrush x:Key="Hover" Color="#26221E"/>
+            <SolidColorBrush x:Key="Line" Color="#2C2723"/>
+            <SolidColorBrush x:Key="TextB" Color="#ECE6DA"/>
+            <SolidColorBrush x:Key="SubB" Color="#9A9084"/>
+            <SolidColorBrush x:Key="Accent" Color="#C2AE8E"/>
+            <SolidColorBrush x:Key="AccentText" Color="#14110E"/>
+            <SolidColorBrush x:Key="WarnB" Color="#D9A441"/>
+
+            <DrawingBrush x:Key="Scanlines" TileMode="Tile" DestinationRect="0,0,1,3" Stretch="None">
+                <DrawingBrush.Drawing>
+                    <GeometryDrawing Brush="#000000">
+                        <GeometryDrawing.Geometry>
+                            <RectangleGeometry Rect="0,0,1,1"/>
+                        </GeometryDrawing.Geometry>
+                    </GeometryDrawing>
+                </DrawingBrush.Drawing>
+            </DrawingBrush>
+
+            <!-- Fluent theme overrides -->
+            <Color x:Key="SystemAccentColor">#C2AE8E</Color>
+            <Color x:Key="SystemAccentColorDark1">#A8957A</Color>
+            <Color x:Key="SystemAccentColorDark2">#8C7C64</Color>
+            <Color x:Key="SystemAccentColorDark3">#6E6250</Color>
+            <Color x:Key="SystemAccentColorLight1">#D2C0A2</Color>
+            <Color x:Key="SystemAccentColorLight2">#E0D2B8</Color>
+            <Color x:Key="SystemAccentColorLight3">#EDE3D0</Color>
+            <CornerRadius x:Key="ControlCornerRadius">7</CornerRadius>
+            <CornerRadius x:Key="OverlayCornerRadius">8</CornerRadius>
+            <SolidColorBrush x:Key="ButtonBackground" Color="#1A1816"/>
+            <SolidColorBrush x:Key="ButtonBackgroundPointerOver" Color="#26221E"/>
+            <SolidColorBrush x:Key="ButtonBackgroundPressed" Color="#302A25"/>
+            <SolidColorBrush x:Key="ButtonForeground" Color="#ECE6DA"/>
+            <SolidColorBrush x:Key="ButtonForegroundPointerOver" Color="#FFFFFF"/>
+            <SolidColorBrush x:Key="ButtonForegroundPressed" Color="#ECE6DA"/>
+            <SolidColorBrush x:Key="ButtonBorderBrush" Color="#2C2723"/>
+            <SolidColorBrush x:Key="ButtonBorderBrushPointerOver" Color="#3D3631"/>
+            <SolidColorBrush x:Key="ButtonBorderBrushPressed" Color="#3D3631"/>
+            <SolidColorBrush x:Key="TextControlBackground" Color="#1A1816"/>
+            <SolidColorBrush x:Key="TextControlBackgroundPointerOver" Color="#1E1C19"/>
+            <SolidColorBrush x:Key="TextControlBackgroundFocused" Color="#1A1816"/>
+            <SolidColorBrush x:Key="TextControlBorderBrush" Color="#2C2723"/>
+            <SolidColorBrush x:Key="TextControlBorderBrushPointerOver" Color="#3D3631"/>
+            <SolidColorBrush x:Key="TextControlBorderBrushFocused" Color="#C2AE8E"/>
+            <SolidColorBrush x:Key="TextControlPlaceholderForeground" Color="#7A7268"/>
+            <SolidColorBrush x:Key="ComboBoxBackground" Color="#1A1816"/>
+            <SolidColorBrush x:Key="ComboBoxBackgroundPointerOver" Color="#26221E"/>
+            <SolidColorBrush x:Key="ComboBoxBorderBrush" Color="#2C2723"/>
+            <SolidColorBrush x:Key="ComboBoxBorderBrushPointerOver" Color="#3D3631"/>
+            <SolidColorBrush x:Key="ComboBoxDropDownBackground" Color="#151311"/>
+            <SolidColorBrush x:Key="ComboBoxDropDownBorderBrush" Color="#2C2723"/>
+            <SolidColorBrush x:Key="MenuFlyoutPresenterBackground" Color="#151311"/>
+            <SolidColorBrush x:Key="MenuFlyoutPresenterBorderBrush" Color="#2C2723"/>
+            <SolidColorBrush x:Key="CheckBoxCheckGlyphForegroundChecked" Color="#14110E"/>
+            <SolidColorBrush x:Key="CheckBoxCheckGlyphForegroundCheckedPointerOver" Color="#14110E"/>
+            <SolidColorBrush x:Key="CheckBoxCheckGlyphForegroundCheckedPressed" Color="#14110E"/>
+            <SolidColorBrush x:Key="ProgressBarForeground" Color="#C2AE8E"/>
+        </ResourceDictionary>
+    </Application.Resources>
+
+    <Application.Styles>
+        <FluentTheme/>
+
+        <Style Selector="Window">
+            <Setter Property="FontSize" Value="14"/>
+            <Setter Property="Foreground" Value="{StaticResource TextB}"/>
+        </Style>
+        <Style Selector="TextBlock.title">
+            <Setter Property="FontFamily" Value="{StaticResource TitleFont}"/>
+            <Setter Property="FontSize" Value="28"/>
+            <Setter Property="Foreground" Value="#F2EBDD"/>
+        </Style>
+        <Style Selector="TextBlock.sub, SelectableTextBlock.sub">
+            <Setter Property="Foreground" Value="{StaticResource SubB}"/>
+        </Style>
+        <Style Selector="TextBlock.cardtitle">
+            <Setter Property="Foreground" Value="{StaticResource SubB}"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="FontSize" Value="12.5"/>
+            <Setter Property="LetterSpacing" Value="1"/>
+            <Setter Property="Margin" Value="0,0,0,8"/>
+        </Style>
+        <Style Selector="TextBlock.num">
+            <Setter Property="TextAlignment" Value="Right"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+            <Setter Property="Margin" Value="0,0,10,0"/>
+        </Style>
+        <Style Selector="TextBlock.cell">
+            <Setter Property="VerticalAlignment" Value="Center"/>
+            <Setter Property="Margin" Value="8,0"/>
+            <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+        </Style>
+        <Style Selector="Border.card">
+            <Setter Property="Background" Value="{StaticResource Panel}"/>
+            <Setter Property="BorderBrush" Value="{StaticResource Line}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="CornerRadius" Value="10"/>
+            <Setter Property="Padding" Value="16"/>
+        </Style>
+
+        <!-- Buttons -->
+        <Style Selector="Button">
+            <Setter Property="Padding" Value="14,7"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="FontSize" Value="14"/>
+        </Style>
+        <Style Selector="Button.accent /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="#C2AE8E"/>
+            <Setter Property="BorderBrush" Value="#C2AE8E"/>
+            <Setter Property="Foreground" Value="#14110E"/>
+        </Style>
+        <Style Selector="Button.accent:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="#D2C0A2"/>
+            <Setter Property="BorderBrush" Value="#D2C0A2"/>
+            <Setter Property="Foreground" Value="#14110E"/>
+        </Style>
+        <Style Selector="Button.accent:pressed /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="#A8957A"/>
+            <Setter Property="Foreground" Value="#14110E"/>
+        </Style>
+        <Style Selector="Button.accent">
+            <Setter Property="FontWeight" Value="SemiBold"/>
+        </Style>
+        <Style Selector="Button.danger /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="#33C8463E"/>
+            <Setter Property="BorderBrush" Value="#77C8463E"/>
+            <Setter Property="Foreground" Value="#F0B8B0"/>
+        </Style>
+        <Style Selector="Button.danger:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="#55C8463E"/>
+            <Setter Property="BorderBrush" Value="#99C8463E"/>
+            <Setter Property="Foreground" Value="#FFD0C8"/>
+        </Style>
+        <Style Selector="Button.danger">
+            <Setter Property="FontWeight" Value="SemiBold"/>
+        </Style>
+        <!-- column headers -->
+        <Style Selector="Button.th">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Padding" Value="8,8"/>
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Foreground" Value="{StaticResource SubB}"/>
+            <Setter Property="HorizontalAlignment" Value="Stretch"/>
+            <Setter Property="CornerRadius" Value="0"/>
+        </Style>
+        <Style Selector="Button.th:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Foreground" Value="{StaticResource TextB}"/>
+        </Style>
+        <Style Selector="Button.th.num">
+            <Setter Property="HorizontalContentAlignment" Value="Right"/>
+            <Setter Property="Padding" Value="8,8,10,8"/>
+        </Style>
+        <Style Selector="Button.th.sorted">
+            <Setter Property="Foreground" Value="{StaticResource Accent}"/>
+        </Style>
+
+        <!-- Sidebar navigation -->
+        <Style Selector="RadioButton.nav">
+            <Setter Property="Foreground" Value="{StaticResource SubB}"/>
+            <Setter Property="FontSize" Value="15.5"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="HorizontalAlignment" Value="Stretch"/>
+            <Setter Property="Template">
+                <ControlTemplate>
+                    <Border Name="bd" CornerRadius="8" Padding="14,9" Background="Transparent">
+                        <ContentPresenter Content="{TemplateBinding Content}" Foreground="{TemplateBinding Foreground}"/>
+                    </Border>
+                </ControlTemplate>
+            </Setter>
+        </Style>
+        <Style Selector="RadioButton.nav:pointerover /template/ Border#bd">
+            <Setter Property="Background" Value="#1A1816"/>
+        </Style>
+        <Style Selector="RadioButton.nav:checked /template/ Border#bd">
+            <Setter Property="Background" Value="#26221E"/>
+        </Style>
+        <Style Selector="RadioButton.nav:checked">
+            <Setter Property="Foreground" Value="{StaticResource TextB}"/>
+        </Style>
+        <Style Selector="RadioButton.pill">
+            <Setter Property="Foreground" Value="{StaticResource SubB}"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <ControlTemplate>
+                    <Border Name="bd" CornerRadius="8" Padding="14,7" Background="Transparent">
+                        <ContentPresenter Content="{TemplateBinding Content}" Foreground="{TemplateBinding Foreground}"/>
+                    </Border>
+                </ControlTemplate>
+            </Setter>
+        </Style>
+        <Style Selector="RadioButton.pill:pointerover /template/ Border#bd">
+            <Setter Property="Background" Value="#1A1816"/>
+        </Style>
+        <Style Selector="RadioButton.pill:checked /template/ Border#bd">
+            <Setter Property="Background" Value="#26221E"/>
+        </Style>
+        <Style Selector="RadioButton.pill:checked">
+            <Setter Property="Foreground" Value="{StaticResource TextB}"/>
+        </Style>
+        <Style Selector="Path.navicon">
+            <Setter Property="Width" Value="16"/>
+            <Setter Property="Height" Value="16"/>
+            <Setter Property="Stretch" Value="None"/>
+            <Setter Property="StrokeThickness" Value="1.6"/>
+            <Setter Property="StrokeLineCap" Value="Round"/>
+            <Setter Property="StrokeJoin" Value="Round"/>
+            <Setter Property="Margin" Value="0,0,12,0"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+        </Style>
+
+        <!-- Columns that fold away while the process detail panel is open -->
+        <Style Selector=":is(Control).compact :is(Control).opt">
+            <Setter Property="IsVisible" Value="False"/>
+        </Style>
+
+        <!-- Tables built from ListBox -->
+        <Style Selector="ListBox.table">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Padding" Value="0"/>
+        </Style>
+        <Style Selector="ListBox.table ListBoxItem">
+            <Setter Property="Padding" Value="0"/>
+            <Setter Property="MinHeight" Value="0"/>
+        </Style>
+        <Style Selector="ListBox.table ListBoxItem:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="#14FFFFFF"/>
+        </Style>
+        <Style Selector="ListBox.table ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="#38C2AE8E"/>
+        </Style>
+        <Style Selector="ListBox.table ListBoxItem:selected:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="#44C2AE8E"/>
+        </Style>
+        <Style Selector="ListBox.table ListBoxItem:selected">
+            <Setter Property="Foreground" Value="{StaticResource TextB}"/>
+        </Style>
+    </Application.Styles>
+
+    <TrayIcon.Icons>
+        <TrayIcons>
+            <TrayIcon Icon="/Assets/app.ico" ToolTipText="Pulse" Clicked="Tray_Clicked">
+                <TrayIcon.Menu>
+                    <NativeMenu>
+                        <NativeMenuItem Header="Show Pulse" Click="TrayShow_Click"/>
+                        <NativeMenuItem Header="Mini overlay" Click="TrayOverlay_Click"/>
+                        <NativeMenuItemSeparator/>
+                        <NativeMenuItem Header="Quit" Click="TrayQuit_Click"/>
+                    </NativeMenu>
+                </TrayIcon.Menu>
+            </TrayIcon>
+        </TrayIcons>
+    </TrayIcon.Icons>
+</Application>
