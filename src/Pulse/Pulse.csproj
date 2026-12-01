@@ -8,7 +8,7 @@
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <AssemblyName>Pulse</AssemblyName>
     <RootNamespace>Pulse</RootNamespace>
-    <Version>2.1.0</Version>
+    <Version>2.2.0</Version>
     <Product>Pulse</Product>
     <Description>A friendlier system monitor that tells you why your games lag.</Description>
     <ApplicationIcon>Assets\app.ico</ApplicationIcon>
@@ -34,7 +34,8 @@
   </ItemGroup>
 
   <ItemGroup>
-    <AvaloniaResource Include="Assets\**" />
+    <AvaloniaResource Include="Assets\**" Exclude="Assets\Lang\**" />
+    <EmbeddedResource Include="Assets\Lang\*.json" LogicalName="lang/%(Filename)%(Extension)" />
   </ItemGroup>
 
   <!--

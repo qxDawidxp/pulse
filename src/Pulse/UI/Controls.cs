@@ -131,11 +131,11 @@ public sealed class MetricCard : Border
 /// <summary>Simple modal message boxes (Avalonia has none built in).</summary>
 public static class Dialog
 {
-    public static Task<bool> Confirm(Window owner, string title, string message, string ok = "OK", bool danger = false, string cancel = "Cancel") =>
-        Show(owner, title, message, ok, cancel, danger);
+    public static Task<bool> Confirm(Window owner, string title, string message, string? ok = null, bool danger = false, string? cancel = null) =>
+        Show(owner, title, message, ok ?? L.T("OK"), cancel ?? L.T("Cancel"), danger);
 
     public static async Task Info(Window owner, string title, string message) =>
-        await Show(owner, title, message, "OK", null, false);
+        await Show(owner, title, message, L.T("OK"), null, false);
 
     static async Task<bool> Show(Window owner, string title, string message, string ok, string? cancel, bool danger)
     {
@@ -187,7 +187,7 @@ public static class UpdatePrompt
         var choice = Choice.Later;
         var w = new Window
         {
-            Title = "Update available",
+            Title = L.T("Update available"),
             Width = 520,
             SizeToContent = SizeToContent.Height,
             CanResize = false,
@@ -197,21 +197,21 @@ public static class UpdatePrompt
         };
         var status = new TextBlock { Foreground = Palette.Sub, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 10, 0, 0) };
         var bar = new ProgressBar { Minimum = 0, Maximum = 1, Height = 6, IsVisible = false, Margin = new Thickness(0, 10, 0, 0) };
-        var update = new Button { Content = "Update now" };
+        var update = new Button { Content = L.T("Update now") };
         update.Classes.Add("accent");
-        var later = new Button { Content = "Later" };
-        var skip = new Button { Content = "Skip this version" };
+        var later = new Button { Content = L.T("Later") };
+        var skip = new Button { Content = L.T("Skip this version") };
         later.Click += (_, _) => w.Close();
         skip.Click += (_, _) => { choice = Choice.Skip; w.Close(); };
         update.Click += async (_, _) =>
         {
             update.IsEnabled = later.IsEnabled = skip.IsEnabled = false;
             bar.IsVisible = true;
-            status.Text = "Downloading…";
-            var err = await Updater.InstallAsync(info, new Progress<double>(p => { bar.Value = p; status.Text = $"Downloading… {p * 100:0}%"; }));
+            status.Text = L.T("Downloading…");
+            var err = await Updater.InstallAsync(info, new Progress<double>(p => { bar.Value = p; status.Text = L.T("Downloading…") + $" {p * 100:0}%"; }));
             if (err == null)
             {
-                status.Text = "Installed. Restarting Pulse…";
+                status.Text = L.T("Installed. Restarting Pulse…");
                 choice = Choice.Installed;
                 await Task.Delay(600);
                 w.Close();
@@ -220,7 +220,7 @@ public static class UpdatePrompt
             {
                 status.Text = err;
                 later.IsEnabled = true;
-                update.Content = "Open download page";
+                update.Content = L.T("Open download page");
                 update.IsEnabled = true;
                 update.Click += (_, _) => Shell.Start(OperatingSystem.IsWindows() ? info.PageUrl : "xdg-open", OperatingSystem.IsWindows() ? "" : info.PageUrl);
             }
@@ -231,13 +231,13 @@ public static class UpdatePrompt
             Margin = new Thickness(22, 20),
             Children =
             {
-                new TextBlock { Text = $"Pulse {info.Version} is available", FontFamily = (FontFamily)Application.Current!.FindResource("TitleFont")!, FontSize = 21 },
-                new TextBlock { Text = $"You have {Updater.Current}. Updating takes a few seconds and Pulse restarts by itself.", Foreground = Palette.Sub, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 6, 0, 12) },
-                new TextBlock { Text = "WHAT'S NEW", Classes = { "cardtitle" } },
+                new TextBlock { Text = L.F($"Pulse {info.Version} is available"), FontFamily = (FontFamily)Application.Current!.FindResource("TitleFont")!, FontSize = 21 },
+                new TextBlock { Text = L.F($"You have {Updater.Current}. Updating takes a few seconds and Pulse restarts by itself."), Foreground = Palette.Sub, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 6, 0, 12) },
+                new TextBlock { Text = L.T("WHAT'S NEW"), Classes = { "cardtitle" } },
                 new Border
                 {
                     Classes = { "card" }, MaxHeight = 260, Padding = new Thickness(12),
-                    Child = new ScrollViewer { Content = new SelectableTextBlock { Text = notes.Length > 0 ? notes : "No notes for this release.", TextWrapping = TextWrapping.Wrap, LineHeight = 20 } },
+                    Child = new ScrollViewer { Content = new SelectableTextBlock { Text = notes.Length > 0 ? notes : L.T("No notes for this release."), TextWrapping = TextWrapping.Wrap, LineHeight = 20 } },
                 },
                 bar,
                 status,

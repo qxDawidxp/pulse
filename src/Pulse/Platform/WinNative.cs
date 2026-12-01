@@ -66,6 +66,44 @@ internal static unsafe class Win
 
     [DllImport("iphlpapi.dll")] public static extern uint GetExtendedTcpTable(IntPtr table, ref int size, int order, int af, int tableClass, uint reserved);
 
+    // ---- Services (which Windows services run inside which process) ----
+    [DllImport("advapi32.dll")] static extern IntPtr OpenSCManagerW(char* machine, char* db, uint access);
+    [DllImport("advapi32.dll")] static extern int CloseServiceHandle(IntPtr h);
+    [DllImport("advapi32.dll")] static extern int EnumServicesStatusExW(IntPtr sc, int level, uint type, uint state, IntPtr buf, int size, out int needed, out int count, ref int resume, char* group);
+
+    /// <summary>Running services grouped by the process that hosts them (display names).</summary>
+    public static Dictionary<int, List<string>> ServicesByPid()
+    {
+        var map = new Dictionary<int, List<string>>();
+        IntPtr sc = OpenSCManagerW(null, null, 0x4); // SC_MANAGER_ENUMERATE_SERVICE
+        if (sc == IntPtr.Zero) return map;
+        try
+        {
+            int resume = 0;
+            EnumServicesStatusExW(sc, 0, 0x30, 1, IntPtr.Zero, 0, out int needed, out _, ref resume, null);
+            if (needed <= 0) return map;
+            IntPtr buf = Marshal.AllocHGlobal(needed + 4096);
+            try
+            {
+                resume = 0;
+                if (EnumServicesStatusExW(sc, 0, 0x30, 1, buf, needed + 4096, out _, out int count, ref resume, null) == 0) return map;
+                int size = IntPtr.Size == 8 ? 56 : 44;
+                for (int i = 0; i < count; i++)
+                {
+                    byte* e = (byte*)buf + i * size;
+                    char* display = *(char**)(e + IntPtr.Size);
+                    int pid = *(int*)(e + 2 * IntPtr.Size + 28);
+                    if (pid == 0 || display == null) continue;
+                    if (!map.TryGetValue(pid, out var list)) map[pid] = list = new List<string>();
+                    list.Add(new string(display));
+                }
+            }
+            finally { Marshal.FreeHGlobal(buf); }
+        }
+        finally { CloseServiceHandle(sc); }
+        return map;
+    }
+
     // ---- PDH (performance counters) ----
     [DllImport("pdh.dll")] public static extern uint PdhOpenQueryW(char* src, IntPtr user, out IntPtr query);
     [DllImport("pdh.dll")] public static extern uint PdhAddEnglishCounterW(IntPtr query, char* path, IntPtr user, out IntPtr counter);

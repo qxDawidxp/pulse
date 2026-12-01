@@ -193,7 +193,7 @@ public sealed class CleanupItem : Notifier
 
     long _size = -1;
     public long Size { get => _size; set { _size = value; N(nameof(SizeText)); } }
-    public string SizeText => _size < 0 ? "measuring…" : Fmt.Bytes(_size);
+    public string SizeText => _size < 0 ? L.T("measuring…") : Fmt.Bytes(_size);
 }
 
 public sealed record PowerPlan(string Id, string Name, bool Active)
@@ -211,7 +211,7 @@ public sealed class DriveRow
     public double UsedPct => Total == 0 ? 0 : 100.0 * Used / Total;
     public string Title => Label;
     public string PctText => $"{UsedPct:0}%";
-    public string Detail => $"{Fmt.Bytes(Free)} free of {Fmt.Bytes(Total)}";
+    public string Detail => L.F($"{Fmt.Bytes(Free)} free of {Fmt.Bytes(Total)}");
     public double BarWidth => Math.Max(2, UsedPct / 100 * 230);
     public IBrush BarBrush => UsedPct >= 90 ? Palette.Red : UsedPct >= 80 ? Palette.Amber : Palette.Bone;
     public override string ToString() => Title;

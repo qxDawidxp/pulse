@@ -19,7 +19,7 @@ Pulse updates itself: when a new version is out it asks you, then downloads it, 
 
 - **Overview**: live CPU (clock speed, temperature on Linux), RAM (with swapping rate), GPU (temperature, power, fan, VRAM), disk, network and ping, plus the heaviest apps right now.
 - **Processes**: apps grouped like Task Manager, with GPU, VRAM, disk and "swapping" columns and heat-map colouring. **Click any app** for everything about it:
-  - what it is and whether it's safe to end
+  - what it is and whether it's safe to end (a built-in guide to ~170 common programs, plus the services it runs, the package or publisher it belongs to and the app that started it, so almost nothing shows as "unknown")
   - command line, user, parent, start time, 32/64-bit, file version
   - memory breakdown, GPU and video-encoder use, threads, handles/open files
   - the processes it started
@@ -38,7 +38,7 @@ Pulse updates itself: when a new version is out it asks you, then downloads it, 
   - **Cleanup**: Recycle Bin/Trash, temp files, shader caches, crash dumps, update leftovers and app caches.
 - **Startup apps**: turn apps that launch at sign-in on or off.
 - **Mini overlay**: a small always-on-top bar (CPU / RAM / GPU / temperature / ping) for borderless and windowed games.
-- **Settings**: update speed, start with your PC, keep running in the tray, ping server, auto-update.
+- **Settings**: language (English, Polski, Español, Français), update speed, start with your PC, keep running in the tray, ping server, auto-update.
 
 Keyboard: `Ctrl+1…7` pages · `Ctrl+F` search · `Delete` end task · `Esc` close details · `Ctrl+O` overlay · `F5` refresh.
 

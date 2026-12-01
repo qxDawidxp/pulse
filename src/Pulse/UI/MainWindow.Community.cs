@@ -30,7 +30,7 @@ public partial class MainWindow
         r.RamGb = hw.RamGb;
         r.VramGb = hw.VramGb;
         // The random install number only exists once the user has opted in.
-        r.InstallId = Sharing ? _settings.InstallId ??= Guid.NewGuid().ToString() : "(created only if you turn sharing on)";
+        r.InstallId = Sharing ? _settings.InstallId ??= Guid.NewGuid().ToString() : L.T("(created only if you turn sharing on)");
     }
 
     async Task SubmitAsync(SessionReport r)
@@ -71,12 +71,11 @@ public partial class MainWindow
         if (_settings.CommunityConsent == null)
         {
             if (!IsVisible || WindowState == Avalonia.Controls.WindowState.Minimized) return; // ask next time it's open
-            bool yes = await Dialog.Confirm(this, "Help other players?",
-                "Pulse can share an anonymous summary of how your games run: your system, CPU, GPU and RAM model, the game, " +
-                "and how smoothly it ran. No name, account or IP address is stored.\n\n" +
-                "In return, Lag Doctor shows how each game runs on PCs like yours, for example \"87% of PCs with an RTX 3060 run Roblox smoothly\".\n\n" +
-                "You can see exactly what's sent, turn it off or delete your data any time in Settings.",
-                "Yes, share anonymously", cancel: "No thanks");
+            bool yes = await Dialog.Confirm(this, L.T("Help other players?"),
+                L.T("Pulse can share an anonymous summary of how your games run: your system, CPU, GPU and RAM model, the game, and how smoothly it ran. No name, account or IP address is stored.") + "\n\n" +
+                L.T("In return, Lag Doctor shows how each game runs on PCs like yours, for example \"87% of PCs with an RTX 3060 run Roblox smoothly\".") + "\n\n" +
+                L.T("You can see exactly what's sent, turn it off or delete your data any time in Settings."),
+                L.T("Yes, share anonymously"), cancel: L.T("No thanks"));
             _settings.CommunityConsent = yes;
             if (yes) _settings.InstallId ??= Guid.NewGuid().ToString();
             _settings.Save();
@@ -90,11 +89,11 @@ public partial class MainWindow
         CommunityLine.IsVisible = true;
         if (!Sharing)
         {
-            CommunityLine.Text = $"Turn on Community stats in Settings to see how {_game.Display} runs on PCs like yours.";
+            CommunityLine.Text = L.F($"Turn on Community stats in Settings to see how {_game.Display} runs on PCs like yours.");
             return;
         }
         if (_cstatsGame != _game.Exe || DateTime.Now - _cstatsAt > TimeSpan.FromMinutes(30)) _ = FetchCommunityAsync(_game);
-        if (_cstatsGame != _game.Exe) { CommunityLine.Text = "Looking up how this game runs on PCs like yours…"; return; }
+        if (_cstatsGame != _game.Exe) { CommunityLine.Text = L.T("Looking up how this game runs on PCs like yours…"); return; }
         CommunityLine.Text = CommunityText(_game.Display, _cstats);
     }
 
@@ -116,16 +115,18 @@ public partial class MainWindow
 
     string CommunityText(string game, CommunityStats? s)
     {
-        if (s == null) return "Couldn't reach the community stats server right now.";
+        if (s == null) return L.T("Couldn't reach the community stats server right now.");
         var hw = _last != null ? _plat.Hardware(_last) : null;
         string gpu = (hw?.Gpu ?? "").Replace("NVIDIA ", "").Replace("GeForce ", "").Replace("AMD ", "");
+        int ram = hw?.RamGb ?? 0;
         (CommunityGroup? g, string who) =
-            s.SameGpu != null ? (s.SameGpu, $"PCs with your {gpu}") :
-            s.SameRam != null ? (s.SameRam, $"PCs with about {hw?.RamGb} GB of RAM") :
-            s.Everyone != null ? (s.Everyone, "all Pulse users") : (null, "");
-        if (g == null) return $"Community: not enough reports for {game} yet. Yours will help once you've played for a few minutes.";
-        return $"Community: on {who}, {game} runs smoothly {g.SmoothPct}% of the time ({g.Pcs} PCs)" +
-               (g.TopIssue != null ? $". Most common problem: {Community.IssueWord(g.TopIssue)}." : ".");
+            s.SameGpu != null ? (s.SameGpu, L.F($"PCs with your {gpu}")) :
+            s.SameRam != null ? (s.SameRam, L.F($"PCs with about {ram} GB of RAM")) :
+            s.Everyone != null ? (s.Everyone, L.T("all Pulse users")) : (null, "");
+        if (g == null) return L.F($"Community: not enough reports for {game} yet. Yours will help once you've played for a few minutes.");
+        string issue = g.TopIssue != null ? Community.IssueWord(g.TopIssue) : "";
+        return L.F($"Community: on {who}, {game} runs smoothly {g.SmoothPct}% of the time ({g.Pcs} PCs).") +
+               (g.TopIssue != null ? " " + L.F($"Most common problem: {issue}.") : "");
     }
 
     // ----------------------------------------------------- settings card
@@ -141,10 +142,11 @@ public partial class MainWindow
             CpuAvg = 23, GpuAvg = 61, RamPeak = 88, SwapAvg = 140, PingAvg = 24, Verdict = "ram", AppVersion = Updater.Current.ToString(),
         };
         if (_lastReport == null) Fill(sample);
-        CommunityPreview.Text = (_lastReport == null ? "(example, filled in with your PC)\n" : "(your last session)\n") + sample.Preview();
+        CommunityPreview.Text = (_lastReport == null ? L.T("(example, filled in with your PC)") : L.T("(your last session)")) + "\n" + sample.Preview();
+        int pending = _settings.PendingReports.Count;
         CommunityStatus.Text = Sharing
-            ? $"Sharing is on.{(_settings.PendingReports.Count > 0 ? $" {_settings.PendingReports.Count} report(s) waiting to send." : "")}"
-            : _settings.CommunityConsent == false ? "Sharing is off. Nothing is sent." : "You haven't chosen yet. Nothing is sent until you turn this on.";
+            ? L.T("Sharing is on.") + (pending > 0 ? " " + L.F($"{pending} report(s) waiting to send.") : "")
+            : _settings.CommunityConsent == false ? L.T("Sharing is off. Nothing is sent.") : L.T("You haven't chosen yet. Nothing is sent until you turn this on.");
     }
 
     void Community_Changed(object? sender, RoutedEventArgs e)
@@ -161,14 +163,14 @@ public partial class MainWindow
 
     async void CommunityDelete_Click(object? sender, RoutedEventArgs e)
     {
-        if (_settings.InstallId == null) { CommunityStatus.Text = "Nothing has been sent from this PC."; return; }
-        if (!await Dialog.Confirm(this, "Delete my data", "Delete every report this PC has sent to the community stats server?", "Delete", danger: true)) return;
-        CommunityStatus.Text = "Deleting…";
+        if (_settings.InstallId == null) { CommunityStatus.Text = L.T("Nothing has been sent from this PC."); return; }
+        if (!await Dialog.Confirm(this, L.T("Delete my data"), L.T("Delete every report this PC has sent to the community stats server?"), L.T("Delete"), danger: true)) return;
+        CommunityStatus.Text = L.T("Deleting…");
         var n = await Community.DeleteAsync(_settings.InstallId);
-        if (n == null) { CommunityStatus.Text = "Couldn't reach the server. Try again later."; return; }
+        if (n == null) { CommunityStatus.Text = L.T("Couldn't reach the server. Try again later."); return; }
         _settings.PendingReports.Clear();
         _settings.InstallId = Sharing ? Guid.NewGuid().ToString() : null; // future reports can't be linked to the deleted ones
         _settings.Save();
-        CommunityStatus.Text = $"Deleted {n} report(s).";
+        CommunityStatus.Text = L.F($"Deleted {n} report(s).");
     }
 }

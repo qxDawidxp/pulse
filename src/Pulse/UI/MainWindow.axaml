@@ -544,9 +544,9 @@
                                     <DataTemplate x:DataType="local:CleanupItem">
                                         <Border Classes="card" Margin="0,0,8,8" Padding="16,12">
                                             <DockPanel>
-                                                <Button DockPanel.Dock="Right" Classes="accent" Content="Clean" Tag="{Binding}" Click="CleanItem_Click"
+                                                <Button DockPanel.Dock="Right" Classes="accent" Content="{ui:Tr Clean}" Tag="{Binding}" Click="CleanItem_Click"
                                                         IsVisible="{Binding CanClean}" Margin="8,0,0,0" VerticalAlignment="Center" Width="80" HorizontalContentAlignment="Center"/>
-                                                <Button DockPanel.Dock="Right" Content="Open" Tag="{Binding}" Click="CleanOpen_Click" Margin="8,0,0,0" VerticalAlignment="Center" Width="70" HorizontalContentAlignment="Center"/>
+                                                <Button DockPanel.Dock="Right" Content="{ui:Tr Open}" Tag="{Binding}" Click="CleanOpen_Click" Margin="8,0,0,0" VerticalAlignment="Center" Width="70" HorizontalContentAlignment="Center"/>
                                                 <TextBlock DockPanel.Dock="Right" Text="{Binding SizeText}" FontSize="18" FontWeight="SemiBold" VerticalAlignment="Center" Margin="12,0,4,0" MinWidth="90" TextAlignment="Right"/>
                                                 <StackPanel>
                                                     <StackPanel Orientation="Horizontal" Spacing="10">
@@ -611,6 +611,13 @@
                     <Border Classes="card">
                         <StackPanel Spacing="12">
                             <TextBlock Text="GENERAL" Classes="cardtitle" Margin="0"/>
+                            <DockPanel>
+                                <ComboBox DockPanel.Dock="Right" x:Name="LangCombo" Width="190" SelectionChanged="LangCombo_Changed"/>
+                                <StackPanel>
+                                    <TextBlock Text="Language"/>
+                                    <TextBlock Classes="sub" FontSize="13" TextWrapping="Wrap" Margin="0,0,12,0" Text="Pulse restarts to switch language."/>
+                                </StackPanel>
+                            </DockPanel>
                             <DockPanel>
                                 <ComboBox DockPanel.Dock="Right" x:Name="RefreshCombo" Width="190" SelectionChanged="RefreshCombo_Changed">
                                     <ComboBoxItem Content="Fast (0.5 s)" Tag="500"/>

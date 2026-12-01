@@ -12,6 +12,7 @@ internal static class Program
     {
         Args = args;
         Updater.CleanupOldVersion();
+        L.Load(args.Contains("--selftest") ? "en" : Settings.Load().Language);
         if (args.Contains("--selftest")) return SelfTest.Run(args);
         if (args.Contains("--update-test")) return SelfTest.UpdateTest();
         if (args.Contains("--community-test")) return SelfTest.CommunityTest();

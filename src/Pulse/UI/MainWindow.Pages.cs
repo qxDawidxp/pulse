@@ -24,28 +24,29 @@ public partial class MainWindow
 
         int crit = _findings.Count(f => f.Severity == Sev.Critical), warn = _findings.Count(f => f.Severity == Sev.Warning);
         var top = _findings.FirstOrDefault(f => f.Severity <= Sev.Warning);
-        string gname = _game?.Display ?? "your game";
+        string gname = _game?.Display ?? L.T("your game");
         if (top != null)
         {
-            VerdictTitle.Text = (top.Severity == Sev.Critical ? "Most likely cause: " : "Worth checking: ") + top.Title;
-            VerdictText.Text = $"{Plural(crit, "problem")} and {Plural(warn, "thing")} worth checking found. Start at the top, since the list is sorted by impact.";
+            VerdictTitle.Text = (top.Severity == Sev.Critical ? L.T("Most likely cause:") : L.T("Worth checking:")) + " " + top.Title;
+            VerdictText.Text = L.F($"Found: {crit} problems, {warn} things worth checking. Start at the top, since the list is sorted by impact.");
             VerdictBorder.Background = top.Severity == Sev.Critical ? Palette.BadBg : Palette.WarnBg;
             VerdictBorder.BorderBrush = top.Severity == Sev.Critical ? Palette.BadLine : Palette.WarnLine;
         }
         else
         {
-            VerdictTitle.Text = "No PC problems found";
-            VerdictText.Text = $"If {gname} still lags, it's most likely the game server, a very heavy game/place, or your internet, not your PC.";
+            VerdictTitle.Text = L.T("No PC problems found");
+            VerdictText.Text = L.F($"If {gname} still lags, it's most likely the game server, a very heavy game/place, or your internet, not your PC.");
             VerdictBorder.Background = Palette.GoodBg;
             VerdictBorder.BorderBrush = Palette.GoodLine;
         }
-        GameLine.Text = _game == null
-            ? "No game detected. Start your game, or pick it from the Game list above."
-            : $"{_game.Display} right now:  CPU {_game.Cpu:0}%  ·  RAM {Fmt.Bytes(_game.Mem)}  ·  GPU {_game.Gpu:0}%  ·  VRAM {Fmt.Bytes(_game.Vram)}  ·  swapping {_game.Faults:0}/s";
+        if (_game == null) GameLine.Text = L.T("No game detected. Start your game, or pick it from the Game list above.");
+        else
+        {
+            string mem = Fmt.Bytes(_game.Mem), vram = Fmt.Bytes(_game.Vram);
+            GameLine.Text = L.F($"{_game.Display} right now:  CPU {_game.Cpu:0}%  ·  RAM {mem}  ·  GPU {_game.Gpu:0}%  ·  VRAM {vram}  ·  swapping {_game.Faults:0}/s");
+        }
         UpdateCommunityLine();
     }
-
-    static string Plural(int n, string word) => n == 0 ? $"No {word}s" : n == 1 ? $"1 {word}" : $"{n} {word}s";
 
     void Rescan_Click(object? sender, RoutedEventArgs e) => UpdateDoctor();
 
@@ -54,7 +55,7 @@ public partial class MainWindow
         if (_last == null || Clipboard == null) return;
         if (_findings.Count == 0) UpdateDoctor();
         await Clipboard.SetTextAsync(LagDoctor.Report(_findings, _last, _game));
-        VerdictText.Text = "Report copied. Paste it anywhere with Ctrl+V.";
+        VerdictText.Text = L.T("Report copied. Paste it anywhere with Ctrl+V.");
     }
 
     async void FindingAction_Click(object? sender, RoutedEventArgs e)
@@ -66,9 +67,9 @@ public partial class MainWindow
             case "processes": NavProcesses.IsChecked = true; break;
             case "storage": NavStorage.IsChecked = true; break;
             case "kill" when f.Target is { } t:
-                if (!await Dialog.Confirm(this, "End app", $"End {t.Display}?\n\nIt frees the leaked memory right away. You can start it again afterwards (it may also restart by itself).", "End it", danger: true)) return;
+                if (!await Dialog.Confirm(this, L.T("End app"), L.F($"End {t.Display}?") + "\n\n" + L.T("It frees the leaked memory right away. You can start it again afterwards (it may also restart by itself)."), L.T("End it"), danger: true)) return;
                 var (_, fail, err) = Shell.Kill(t.Pids);
-                await Dialog.Info(this, "End app", fail == 0 ? $"Ended {t.Display}." : $"Couldn't end {t.Display}: {err}");
+                await Dialog.Info(this, L.T("End app"), fail == 0 ? L.F($"Ended {t.Display}.") : L.F($"Couldn't end {t.Display}: {err}"));
                 break;
         }
     }
@@ -85,12 +86,12 @@ public partial class MainWindow
     void FillGameCombo()
     {
         _suppressGameCombo = true;
-        var items = new List<GameChoice> { new() { Exe = null, Label = "Auto-detect" } };
+        var items = new List<GameChoice> { new() { Exe = null, Label = L.T("Auto-detect") } };
         foreach (var a in _apps.Where(a => (!a.IsSystem && !GameDetect.NotGames.Contains(a.Exe)) || GameDetect.Known.Contains(a.Exe))
                                .OrderByDescending(a => a.Gpu).ThenBy(a => a.Display))
             items.Add(new GameChoice { Exe = a.Exe, Label = $"{a.Display}  ({a.Exe})" });
         if (_settings.GameExe != null && items.All(i => !string.Equals(i.Exe, _settings.GameExe, StringComparison.OrdinalIgnoreCase)))
-            items.Add(new GameChoice { Exe = _settings.GameExe, Label = $"{_settings.GameExe} (not running)" });
+            items.Add(new GameChoice { Exe = _settings.GameExe, Label = _settings.GameExe + " " + L.T("(not running)") });
         GameCombo.ItemsSource = items;
         GameCombo.SelectedItem = items.FirstOrDefault(i => string.Equals(i.Exe, _settings.GameExe, StringComparison.OrdinalIgnoreCase)) ?? items[0];
         _suppressGameCombo = false;
@@ -162,8 +163,13 @@ public partial class MainWindow
             }
         }
         UpdateBoostTotal();
-        BoostGame.Text = _game?.Display ?? "No game detected";
-        BoostGameStats.Text = _game != null ? $"CPU {_game.Cpu:0}% · RAM {Fmt.Bytes(_game.Mem)} · GPU {_game.Gpu:0}%" : "Start your game (or pick it on the Lag Doctor tab).";
+        BoostGame.Text = _game?.Display ?? L.T("No game detected");
+        if (_game != null)
+        {
+            string mem = Fmt.Bytes(_game.Mem);
+            BoostGameStats.Text = L.F($"CPU {_game.Cpu:0}% · RAM {mem} · GPU {_game.Gpu:0}%");
+        }
+        else BoostGameStats.Text = L.T("Start your game (or pick it on the Lag Doctor tab).");
     }
 
     void AddBoostItem(AppGroup a)
@@ -173,7 +179,7 @@ public partial class MainWindow
             Exe = a.Exe,
             Name = a.Display,
             Icon = _plat.Icon(a.Path, a.Exe),
-            Note = BoostNotes.GetValueOrDefault(a.Exe, ""),
+            Note = BoostNotes.TryGetValue(a.Exe, out var note) ? L.T(note) : "",
             Checked = _settings.BoostApps.Contains(a.Exe, StringComparer.OrdinalIgnoreCase),
         };
         item.Set(a);
@@ -194,7 +200,8 @@ public partial class MainWindow
     void UpdateBoostTotal()
     {
         var sel = _boost.Where(b => b.Checked).ToList();
-        BoostTotal.Text = sel.Count == 0 ? "Nothing selected" : $"{sel.Count} selected · frees about {Fmt.Bytes(sel.Sum(b => b.Mem))}";
+        string frees = Fmt.Bytes(sel.Sum(b => b.Mem));
+        BoostTotal.Text = sel.Count == 0 ? L.T("Nothing selected") : L.F($"{sel.Count} selected · frees about {frees}");
     }
 
     void BoostSuggest_Click(object? sender, RoutedEventArgs e)
@@ -213,10 +220,10 @@ public partial class MainWindow
     async void BoostClose_Click(object? sender, RoutedEventArgs e)
     {
         var sel = _boost.Where(b => b.Checked).ToList();
-        if (sel.Count == 0) { await Dialog.Info(this, "Game Boost", "Tick at least one app first."); return; }
+        if (sel.Count == 0) { await Dialog.Info(this, L.T("Game Boost"), L.T("Tick at least one app first.")); return; }
         string list = string.Join("\n", sel.Select(b => $"  •  {b.Name}  ({Fmt.Bytes(b.Mem)})"));
-        string extra = sel.Any(b => b.Exe.StartsWith("claude", StringComparison.OrdinalIgnoreCase)) ? "\n\nThis includes the Claude app, so your Claude chats will close." : "";
-        if (!await Dialog.Confirm(this, "Close apps", $"Close these apps?\n\n{list}{extra}\n\nAny unsaved work in them will be lost.", "Close them", danger: true)) return;
+        string extra = sel.Any(b => b.Exe.StartsWith("claude", StringComparison.OrdinalIgnoreCase)) ? "\n\n" + L.T("This includes the Claude app, so your Claude chats will close.") : "";
+        if (!await Dialog.Confirm(this, L.T("Close apps"), L.T("Close these apps?") + $"\n\n{list}{extra}\n\n" + L.T("Any unsaved work in them will be lost."), L.T("Close them"), danger: true)) return;
 
         ulong before = _last?.RamAvail ?? 0;
         var pids = _apps.Where(a => sel.Any(b => b.Exe.Equals(a.Exe, StringComparison.OrdinalIgnoreCase))).SelectMany(a => a.Pids).ToList();
@@ -224,20 +231,21 @@ public partial class MainWindow
         await Task.Delay(2500);
         ulong after = _last?.RamAvail ?? 0;
         BoostResultCard.IsVisible = true;
-        BoostResult.Text = $"Closed {sel.Count} app{(sel.Count == 1 ? "" : "s")} ({ok} processes).\nFree RAM: {Fmt.Bytes(before)} → {Fmt.Bytes(after)}" +
+        string b4 = Fmt.Bytes(before), af = Fmt.Bytes(after);
+        BoostResult.Text = L.F($"Closed {sel.Count} apps ({ok} processes).") + "\n" + L.F($"Free RAM: {b4} → {af}") +
                            (after > before ? $" (+{Fmt.Bytes(after - before)})." : ".") +
-                           (fail > 0 ? $"\n{fail} process(es) couldn't be closed: {err}" : "");
+                           (fail > 0 ? "\n" + L.F($"{fail} process(es) couldn't be closed: {err}") : "");
         UpdateBoost(true);
     }
 
     void GamePriority_Click(object? sender, RoutedEventArgs e)
     {
         BoostResultCard.IsVisible = true;
-        if (_game == null) { BoostResult.Text = "No game detected. Start your game first."; return; }
+        if (_game == null) { BoostResult.Text = L.T("No game detected. Start your game first."); return; }
         var (_, fail, err) = Shell.SetPriority(_game.Pids, ProcessPriorityClass.High);
         BoostResult.Text = fail == 0
-            ? $"{_game.Display} now has high CPU priority."
-            : $"Couldn't change {_game.Display}'s priority ({err}). " + (OperatingSystem.IsLinux() ? "On Linux this needs root." : "Some games' anti-cheat blocks this, which is fine.");
+            ? L.F($"{_game.Display} now has high CPU priority.")
+            : L.F($"Couldn't change {_game.Display}'s priority ({err}).") + " " + (OperatingSystem.IsLinux() ? L.T("On Linux this needs root.") : L.T("Some games' anti-cheat blocks this, which is fine."));
     }
 
     async Task RefreshPowerPlanAsync()
@@ -252,14 +260,15 @@ public partial class MainWindow
         var active = plans.FirstOrDefault(p => p.Active);
         _powerPlan = active?.Name;
         bool linux = OperatingSystem.IsLinux();
-        PowerTitle.Text = linux ? "POWER PROFILE" : "POWER PLAN";
+        PowerTitle.Text = linux ? L.T("POWER PROFILE") : L.T("POWER PLAN");
+        string current = active?.Name ?? L.T("unknown");
         PowerCurrent.Text = plans.Count == 0
-            ? (linux ? "Power profiles aren't available (install power-profiles-daemon)." : "Couldn't read the power plan.")
-            : $"Current: {active?.Name ?? "unknown"}";
+            ? (linux ? L.T("Power profiles aren't available (install power-profiles-daemon).") : L.T("Couldn't read the power plan."))
+            : L.F($"Current: {current}");
         PowerCombo.ItemsSource = plans;
         PowerCombo.SelectedItem = active;
         AddHpBtn.IsVisible = !linux && plans.Count > 0 && !plans.Any(p => p.Name.Contains("High performance", StringComparison.OrdinalIgnoreCase) || p.Name.Contains("Ultimate", StringComparison.OrdinalIgnoreCase));
-        if (linux) PowerNote.Text = "'performance' keeps the CPU at full speed for games. 'power-saver' limits it.";
+        if (linux) PowerNote.Text = L.T("'performance' keeps the CPU at full speed for games. 'power-saver' limits it.");
     }
 
     async void PowerApply_Click(object? sender, RoutedEventArgs e)
@@ -267,7 +276,7 @@ public partial class MainWindow
         if (PowerCombo.SelectedItem is not PowerPlan p) return;
         var err = await Task.Run(() => _plat.SetPowerPlan(p));
         BoostResultCard.IsVisible = true;
-        BoostResult.Text = err ?? $"Power plan set to {p.Name}.";
+        BoostResult.Text = err ?? L.F($"Power plan set to {p.Name}.");
         await ShowPowerPlansAsync();
     }
 
@@ -275,7 +284,7 @@ public partial class MainWindow
     {
         var err = await Task.Run(_plat.AddPerformancePlan);
         BoostResultCard.IsVisible = true;
-        BoostResult.Text = err ?? "Added the High performance plan. Pick it in the list and click Apply.";
+        BoostResult.Text = err ?? L.T("Added the High performance plan. Pick it in the list and click Apply.");
         await ShowPowerPlansAsync();
     }
 
@@ -321,7 +330,7 @@ public partial class MainWindow
     async Task LoadAppsAsync()
     {
         _appsLoaded = true;
-        AppStatus.Text = "Finding installed apps and games…";
+        AppStatus.Text = L.T("Finding installed apps and games…");
         var apps = await Task.Run(_plat.InstalledApps);
         foreach (var a in apps) a.Icon = _plat.Icon(a.IconPath, "");
         _installed = apps;
@@ -363,10 +372,12 @@ public partial class MainWindow
     void UpdateAppStatus(bool measuring)
     {
         var visible = (AppList.ItemsSource as List<InstalledApp>) ?? new();
-        AppStatus.Text = $"{visible.Count} items · {Fmt.Bytes(visible.Sum(a => a.Size))} total · {_installed.Count(a => a.IsGame)} games found" +
-                         (measuring ? " · measuring real folder sizes…" : "") +
-                         (OperatingSystem.IsWindows() ? "   ·   * = size reported by the installer (its folder couldn't be found). Microsoft Store apps aren't listed."
-                                                      : "   ·   System packages under 5 MB are hidden.");
+        string total = Fmt.Bytes(visible.Sum(a => a.Size));
+        int games = _installed.Count(a => a.IsGame);
+        AppStatus.Text = L.F($"{visible.Count} items · {total} total · {games} games found") +
+                         (measuring ? " · " + L.T("measuring real folder sizes…") : "") + "   ·   " +
+                         (OperatingSystem.IsWindows() ? L.T("* = size reported by the installer (its folder couldn't be found). Microsoft Store apps aren't listed.")
+                                                      : L.T("System packages under 5 MB are hidden."));
     }
 
     void AppSearch_Changed(object? sender, TextChangedEventArgs e) => AppFilter_Changed(sender, e);
@@ -396,17 +407,17 @@ public partial class MainWindow
     void AppOpen_Click(object? sender, RoutedEventArgs e)
     {
         if (AppList.SelectedItem is not InstalledApp a) return;
-        if (a.Folder == null) { AppStatus.Text = $"{a.Name} didn't say where it's installed."; return; }
+        if (a.Folder == null) { AppStatus.Text = L.F($"{a.Name} didn't say where it's installed."); return; }
         _plat.OpenFolder(a.Folder);
     }
 
     async void AppUninstall_Click(object? sender, RoutedEventArgs e)
     {
-        if (AppList.SelectedItem is not InstalledApp a) { AppStatus.Text = "Select an app or game first."; return; }
-        if (!await Dialog.Confirm(this, "Uninstall", $"Uninstall {a.Name} ({a.SizeText})?\n\nThis starts its own uninstaller, so follow its steps.", "Uninstall", danger: true)) return;
+        if (AppList.SelectedItem is not InstalledApp a) { AppStatus.Text = L.T("Select an app or game first."); return; }
+        if (!await Dialog.Confirm(this, L.T("Uninstall"), L.F($"Uninstall {a.Name} ({a.SizeText})?") + "\n\n" + L.T("This starts its own uninstaller, so follow its steps."), L.T("Uninstall"), danger: true)) return;
         var msg = _plat.Uninstall(a, out var clip);
         if (clip != null && Clipboard != null) await Clipboard.SetTextAsync(clip);
-        AppStatus.Text = msg ?? $"Started the uninstaller for {a.Name}. Switch tabs and back to refresh the list.";
+        AppStatus.Text = msg ?? L.F($"Started the uninstaller for {a.Name}. Switch tabs and back to refresh the list.");
         _appsLoaded = false;
     }
 
@@ -421,34 +432,39 @@ public partial class MainWindow
         if (ScanDrive.SelectedItem is not DriveRow drive) return;
         var cts = _scanCts = new CancellationTokenSource();
         var scanner = new StorageScanner(_plat.ScanExclusions(drive.Root));
-        ScanBtn.Content = "Stop";
+        ScanBtn.Content = L.T("Stop");
         ScanDrive.IsEnabled = false;
         var timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(300) };
-        timer.Tick += (_, _) => ScanStatus.Text = $"Scanning…  {scanner.Files:N0} files  ·  {Fmt.Bytes(scanner.Bytes)}  ·  {scanner.Current}";
+        timer.Tick += (_, _) =>
+        {
+            string files = scanner.Files.ToString("N0"), size = Fmt.Bytes(scanner.Bytes);
+            ScanStatus.Text = L.F($"Scanning…  {files} files  ·  {size}") + "  ·  " + scanner.Current;
+        };
         timer.Start();
         try
         {
             _scan = null;
             _cur = null;
             var r = await Task.Run(() => scanner.Scan(drive.Root, cts.Token));
-            if (cts.IsCancellationRequested) { ScanStatus.Text = "Scan stopped."; return; }
+            if (cts.IsCancellationRequested) { ScanStatus.Text = L.T("Scan stopped."); return; }
             _scan = r;
             long hidden = drive.Used - r.Root.Size;
-            ScanStatus.Text = $"{Fmt.Bytes(r.Root.Size)} in {r.Files:N0} files and {r.Dirs:N0} folders  ·  took {r.Elapsed.TotalSeconds:0.0} s" +
-                              (hidden > Fmt.GB ? $"  ·  {Fmt.Bytes(hidden)} more is in places the system hides from apps{(_plat.IsAdmin ? "" : $" (run as {_plat.AdminWord} to see more)")}" : "");
+            string size = Fmt.Bytes(r.Root.Size), files = r.Files.ToString("N0"), dirs = r.Dirs.ToString("N0"), hid = Fmt.Bytes(hidden);
+            ScanStatus.Text = L.F($"{size} in {files} files and {dirs} folders  ·  took {r.Elapsed.TotalSeconds:0.0} s") +
+                              (hidden > Fmt.GB ? "  ·  " + L.F($"{hid} more is in places the system hides from apps") + (_plat.IsAdmin ? "" : " " + (OperatingSystem.IsWindows() ? L.T("(run as admin to see more)") : L.T("(run as root to see more)"))) : "");
             ToolTip.SetTip(ScanStatus, ScanStatus.Text);
             ShowDir(r.Root);
             BigList.ItemsSource = r.BigFiles.Select(b => new BigFileRow { Path = b.Path, Size = b.Size }).ToList();
             var top = r.Types.Take(14).ToList();
             double max = top.Count > 0 ? top[0].Size : 1;
-            TypesList.ItemsSource = top.Select(t => new TypeRow { Ext = t.Ext, Size = t.Size, BarWidth = Math.Max(2, t.Size / max * 140) }).ToList();
+            TypesList.ItemsSource = top.Select(t => new TypeRow { Ext = t.Ext == "(no extension)" ? L.T("(no extension)") : t.Ext, Size = t.Size, BarWidth = Math.Max(2, t.Size / max * 140) }).ToList();
         }
-        catch (Exception ex) { ScanStatus.Text = "Scan failed: " + ex.Message; }
+        catch (Exception ex) { ScanStatus.Text = L.T("Scan failed:") + " " + ex.Message; }
         finally
         {
             timer.Stop();
             _scanCts = null;
-            ScanBtn.Content = "Scan drive";
+            ScanBtn.Content = L.T("Scan drive");
             ScanDrive.IsEnabled = true;
         }
     }
@@ -461,7 +477,10 @@ public partial class MainWindow
             .Select(c => new DirRow { Node = c, Name = c.Name, Size = c.Size, Files = c.TotalFiles, Pct = 100.0 * c.Size / total })
             .ToList();
         if (node.FileBytes > 0)
-            rows.Add(new DirRow { Name = $"Files directly in this folder ({node.FileCount:N0})", Size = node.FileBytes, Files = node.FileCount, Pct = 100.0 * node.FileBytes / total });
+        {
+            string count = node.FileCount.ToString("N0");
+            rows.Add(new DirRow { Name = L.F($"Files directly in this folder ({count})"), Size = node.FileBytes, Files = node.FileCount, Pct = 100.0 * node.FileBytes / total });
+        }
         rows.Sort((a, b) => b.Size.CompareTo(a.Size));
         DirList.ItemsSource = rows;
         CrumbText.Text = $"{node.FullPath}   —   {Fmt.Bytes(node.Size)}";
@@ -494,10 +513,12 @@ public partial class MainWindow
         _cleanLoaded = true;
         var items = _plat.CleanupItems();
         CleanList.ItemsSource = items;
-        CleanStatus.Text = "Measuring…";
+        CleanStatus.Text = L.T("Measuring…");
         foreach (var it in items) it.Size = await Task.Run(() => _plat.Measure(it));
-        long cleanable = items.Where(i => i.CanClean).Sum(i => Math.Max(0, i.Size));
-        CleanStatus.Text = $"{Fmt.Bytes(cleanable)} can be cleaned safely" + (_plat.IsAdmin ? "." : $". Items marked 'needs {_plat.AdminWord}' only clean partly without {_plat.AdminWord} rights.");
+        string cleanable = Fmt.Bytes(items.Where(i => i.CanClean).Sum(i => Math.Max(0, i.Size)));
+        CleanStatus.Text = L.F($"{cleanable} can be cleaned safely.") + (_plat.IsAdmin ? "" : " " + (OperatingSystem.IsWindows()
+            ? L.T("Items marked 'needs admin' only clean partly without admin rights.")
+            : L.T("Items marked 'needs root' only clean partly without root rights.")));
     }
 
     void CleanRefresh_Click(object? sender, RoutedEventArgs e) => _ = LoadCleanupAsync();
@@ -507,20 +528,21 @@ public partial class MainWindow
         if ((sender as Control)?.Tag is not CleanupItem it) return;
         if (it.IsTrash && OperatingSystem.IsWindows()) { Shell.Start("explorer.exe", "shell:RecycleBinFolder"); return; }
         var path = it.Paths.FirstOrDefault(Directory.Exists);
-        if (path == null) { CleanStatus.Text = $"{it.Name}: nothing there on this PC."; return; }
+        if (path == null) { CleanStatus.Text = L.F($"{it.Name}: nothing there on this PC."); return; }
         _plat.OpenFolder(path);
     }
 
     async void CleanItem_Click(object? sender, RoutedEventArgs e)
     {
         if ((sender as Control)?.Tag is not CleanupItem it) return;
-        if (it.Size == 0) { CleanStatus.Text = $"{it.Name} is already empty."; return; }
-        string what = it.IsTrash ? $"Empty the {it.Name} ({it.SizeText})?" : $"Permanently delete {it.SizeText} of {it.Name.ToLowerInvariant()}?";
-        if (!await Dialog.Confirm(this, "Cleanup", $"{what}\n\nThis can't be undone. Files that are in use are skipped.", "Delete", danger: true)) return;
-        CleanStatus.Text = $"Cleaning {it.Name}…";
+        if (it.Size == 0) { CleanStatus.Text = L.F($"{it.Name} is already empty."); return; }
+        string what = it.IsTrash ? L.F($"Empty the {it.Name} ({it.SizeText})?") : L.F($"Permanently delete {it.SizeText}: {it.Name}?");
+        if (!await Dialog.Confirm(this, L.T("Cleanup"), what + "\n\n" + L.T("This can't be undone. Files that are in use are skipped."), L.T("Delete"), danger: true)) return;
+        CleanStatus.Text = L.F($"Cleaning {it.Name}…");
         long freed = await Task.Run(() => _plat.Clean(it));
         it.Size = await Task.Run(() => _plat.Measure(it));
-        CleanStatus.Text = $"Freed {Fmt.Bytes(freed)} from {it.Name}." + (it.Size > 0 ? $" {it.SizeText} was in use or protected and was left alone." : "");
+        string fr = Fmt.Bytes(freed);
+        CleanStatus.Text = L.F($"Freed {fr} from {it.Name}.") + (it.Size > 0 ? " " + L.F($"{it.SizeText} was in use or protected and was left alone.") : "");
         DrivesList.ItemsSource = _plat.Drives();
     }
 
@@ -528,11 +550,12 @@ public partial class MainWindow
 
     async Task LoadStartupAsync()
     {
-        StartupStatus.Text = "Loading…";
+        StartupStatus.Text = L.T("Loading…");
         var items = await Task.Run(_plat.Startup);
         StartupList.ItemsSource = items;
-        StartupStatus.Text = $"{items.Count(i => i.Enabled)} of {items.Count} startup apps are on." +
-                             (items.Any(i => !i.CanChange) ? $" Greyed-out items are for all users and need {_plat.AdminWord} to change." : "");
+        int on = items.Count(i => i.Enabled);
+        StartupStatus.Text = L.F($"{on} of {items.Count} startup apps are on.") +
+                             (items.Any(i => !i.CanChange) ? " " + (OperatingSystem.IsWindows() ? L.T("Greyed-out items are for all users and need admin to change.") : L.T("Greyed-out items are for all users and need root to change.")) : "");
     }
 
     async void StartupToggle_Click(object? sender, RoutedEventArgs e)
@@ -543,10 +566,10 @@ public partial class MainWindow
         if (err != null)
         {
             cb.IsChecked = it.Enabled;
-            await Dialog.Info(this, "Startup apps", err);
+            await Dialog.Info(this, L.T("Startup apps"), err);
             return;
         }
-        StartupStatus.Text = $"{it.Name} will {(want ? "start" : "no longer start")} when you sign in.";
+        StartupStatus.Text = want ? L.F($"{it.Name} will start when you sign in.") : L.F($"{it.Name} will no longer start when you sign in.");
     }
 
     void StartupRefresh_Click(object? sender, RoutedEventArgs e) => _ = LoadStartupAsync();
@@ -564,7 +587,12 @@ public partial class MainWindow
         CloseToTrayCheck.IsChecked = _settings.CloseToTray;
         AutoUpdateCheck.IsChecked = _settings.AutoUpdate;
         PingHostBox.Text = _settings.PingHost;
-        StartWithOsCheck.Content = OperatingSystem.IsWindows() ? "Start Pulse when I sign in to Windows (starts minimized)" : "Start Pulse when I log in (starts minimized)";
+        StartWithOsCheck.Content = OperatingSystem.IsWindows() ? L.T("Start Pulse when I sign in to Windows (starts minimized)") : L.T("Start Pulse when I log in (starts minimized)");
+
+        var langs = new List<ComboBoxItem> { new() { Content = L.T("Automatic (system language)"), Tag = "auto" } };
+        langs.AddRange(L.Languages.Select(l => new ComboBoxItem { Content = l.Name, Tag = l.Code }));
+        LangCombo.ItemsSource = langs;
+        LangCombo.SelectedItem = langs.FirstOrDefault(i => (string)i.Tag! == _settings.Language) ?? langs[0];
         _settingsLoading = false;
     }
 
@@ -573,12 +601,27 @@ public partial class MainWindow
         _settingsLoading = true;
         StartWithOsCheck.IsChecked = _plat.StartsWithSystem;
         _settingsLoading = false;
-        AboutText.Text = $"Pulse {Updater.Current} · {_plat.Name} · {(Environment.Is64BitProcess ? "64-bit" : "32-bit")}\n" +
-                         $"Pulse itself is using {Fmt.Bytes(Environment.WorkingSet)} of RAM.\n" +
-                         $"Settings are stored in {Log.Dir}";
+        string ram = Fmt.Bytes(Environment.WorkingSet);
+        AboutText.Text = $"Pulse {Updater.Current} · {_plat.Name} · " + (Environment.Is64BitProcess ? L.T("64-bit") : L.T("32-bit")) + "\n" +
+                         L.F($"Pulse itself is using {ram} of RAM.") + "\n" +
+                         L.F($"Settings are stored in {Log.Dir}");
         RefreshCommunitySettings();
         if (string.IsNullOrEmpty(UpdateStatus.Text))
-            UpdateStatus.Text = _settings.LastUpdateCheck > DateTime.MinValue ? $"Last checked {_settings.LastUpdateCheck:g}." : "Not checked yet.";
+            UpdateStatus.Text = _settings.LastUpdateCheck > DateTime.MinValue ? L.F($"Last checked {_settings.LastUpdateCheck:yyyy-MM-dd HH:mm}.") : L.T("Not checked yet.");
+    }
+
+    void LangCombo_Changed(object? sender, SelectionChangedEventArgs e)
+    {
+        if (_settingsLoading || LangCombo.SelectedItem is not ComboBoxItem { Tag: string code } || code == _settings.Language) return;
+        _settings.Language = code;
+        _settings.Save();
+        // The whole window is rebuilt in the new language by restarting Pulse.
+        try
+        {
+            Process.Start(new ProcessStartInfo(Environment.ProcessPath!, "--open Settings") { UseShellExecute = false })?.Dispose();
+            QuitApp();
+        }
+        catch (Exception ex) { Log.Error(ex); }
     }
 
     void RefreshCombo_Changed(object? sender, SelectionChangedEventArgs e)
@@ -592,7 +635,7 @@ public partial class MainWindow
     {
         if (_settingsLoading) return;
         var err = _plat.SetStartsWithSystem(StartWithOsCheck.IsChecked == true);
-        if (err != null) await Dialog.Info(this, "Settings", err);
+        if (err != null) await Dialog.Info(this, L.T("Settings"), err);
     }
 
     void CloseToTray_Changed(object? sender, RoutedEventArgs e)

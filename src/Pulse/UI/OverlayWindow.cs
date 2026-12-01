@@ -41,7 +41,7 @@ public sealed class OverlayWindow : Window
                 Children = { L("CPU "), _cpu, L("RAM "), _ram, L("GPU "), _gpu, _temp, L("PING "), _ping },
             },
         };
-        ToolTip.SetTip(this, "Drag to move · right-click to close");
+        ToolTip.SetTip(this, Pulse.L.T("Drag to move · right-click to close"));
         PointerPressed += (_, e) =>
         {
             var pt = e.GetCurrentPoint(this);

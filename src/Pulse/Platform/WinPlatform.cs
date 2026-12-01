@@ -259,15 +259,21 @@ internal sealed unsafe class WinPlatform : IPlatform
     public ProcDetail Details(ProcInfo p, Snapshot s)
     {
         var d = new ProcDetail { Title = p.Display, Subtitle = p.Exe };
-        Common.AddKnowledge(d, p.Exe);
+        var facts = new ProcFacts
+        {
+            Exe = p.Exe, Display = p.Display, Path = p.Path, IsSystem = p.IsSystem, Parent = Common.ParentExe(p, s),
+            InSystemFolder = p.Path != null && p.Path.StartsWith(WinDir, StringComparison.OrdinalIgnoreCase),
+        };
+        try { if (Win.ServicesByPid().TryGetValue(p.Pid, out var svcs)) facts.Services = svcs; } catch { }
 
-        var proc = new DetailSection { Header = "PROCESS" };
-        proc.Add("PID", p.Pid.ToString());
-        proc.Add("Parent", Common.ParentText(p, s));
+        var proc = new DetailSection { Header = L.T("PROCESS") };
+        proc.Add(L.T("PID"), p.Pid.ToString());
+        proc.Add(L.T("Parent"), Common.ParentText(p, s));
         if (p.StartTicks > 0)
         {
             var started = DateTime.FromFileTime(p.StartTicks);
-            proc.Add("Started", $"{started:g}  ({Fmt.Span(DateTime.Now - started)} ago)");
+            string ago = Fmt.Span(DateTime.Now - started);
+            proc.Add(L.T("Started"), $"{started:yyyy-MM-dd HH:mm}  (" + L.F($"{ago} ago") + ")");
         }
         IntPtr h = Win.OpenProcess(Win.QUERY_LIMITED, 0, p.Pid);
         string? cmd = null;
@@ -275,45 +281,50 @@ internal sealed unsafe class WinPlatform : IPlatform
         {
             try
             {
-                proc.Add("User", User(h));
-                if (Win.IsWow64Process2(h, out ushort pm, out _) != 0) proc.Add("Type", pm == 0 ? "64-bit" : "32-bit");
+                proc.Add(L.T("User"), User(h));
+                if (Win.IsWow64Process2(h, out ushort pm, out _) != 0) proc.Add(L.T("Type"), pm == 0 ? L.T("64-bit") : L.T("32-bit"));
                 cmd = CommandLine(h);
             }
             finally { Win.CloseHandle(h); }
         }
-        else proc.Add("Access", $"Windows won't let apps look inside this process{(IsAdmin ? "" : " (try Restart as admin)")}.");
+        else proc.Add(L.T("Access"), IsAdmin ? L.T("Windows won't let apps look inside this process.") : L.T("Windows won't let apps look inside this process (try Restart as admin)."));
+        if (facts.Services.Count > 0) proc.Add(L.T("Services"), string.Join(", ", facts.Services));
         try
         {
             using var sp = Process.GetProcessById(p.Pid);
-            proc.Add("Priority", sp.PriorityClass.ToString());
-            proc.Add("CPU time used", Fmt.Span(sp.TotalProcessorTime));
-            proc.Add("Peak memory", Fmt.Bytes(sp.PeakWorkingSet64));
+            proc.Add(L.T("Priority"), L.T(sp.PriorityClass.ToString()));
+            proc.Add(L.T("CPU time used"), Fmt.Span(sp.TotalProcessorTime));
+            proc.Add(L.T("Peak memory"), Fmt.Bytes(sp.PeakWorkingSet64));
         }
         catch { }
         d.Sections.Add(proc);
 
-        d.Sections.Add(Common.LiveSection(p, "Handles"));
+        d.Sections.Add(Common.LiveSection(p, L.T("Handles")));
 
         if (p.Path != null)
         {
-            var file = new DetailSection { Header = "FILE" };
-            file.Add("Path", p.Path);
+            var file = new DetailSection { Header = L.T("FILE") };
+            file.Add(L.T("Path"), p.Path);
             try
             {
                 var vi = FileVersionInfo.GetVersionInfo(p.Path);
-                file.Add("Description", vi.FileDescription);
-                file.Add("Company", vi.CompanyName);
-                file.Add("Product", vi.ProductName);
-                file.Add("Version", vi.ProductVersion ?? vi.FileVersion);
+                facts.Description = string.IsNullOrWhiteSpace(vi.FileDescription) ? null : vi.FileDescription.Trim();
+                facts.Company = string.IsNullOrWhiteSpace(vi.CompanyName) ? null : vi.CompanyName.Trim();
+                facts.Product = string.IsNullOrWhiteSpace(vi.ProductName) ? null : vi.ProductName.Trim();
+                file.Add(L.T("Description"), facts.Description);
+                file.Add(L.T("Company"), facts.Company);
+                file.Add(L.T("Product"), facts.Product);
+                file.Add(L.T("Version"), vi.ProductVersion ?? vi.FileVersion);
                 var fi = new FileInfo(p.Path);
-                file.Add("File size", Fmt.Bytes(fi.Length));
-                file.Add("Modified", fi.LastWriteTime.ToString("g"));
+                file.Add(L.T("File size"), Fmt.Bytes(fi.Length));
+                file.Add(L.T("Modified"), fi.LastWriteTime.ToString("yyyy-MM-dd HH:mm"));
             }
             catch { }
-            file.Add("Command line", cmd);
+            file.Add(L.T("Command line"), cmd);
             d.Sections.Add(file);
         }
 
+        Common.Explain(d, facts);
         Common.AddChildren(d, p, s);
         d.Connections.AddRange(Connections(p.Pid));
         return d;
@@ -382,8 +393,8 @@ internal sealed unsafe class WinPlatform : IPlatform
                             int lport = Port(row[2]), rport = Port(row[4]);
                             string state = row[0] < TcpStates.Length ? TcpStates[row[0]] : "";
                             list.Add(row[0] == 2
-                                ? $"TCP  listening on port {lport}"
-                                : $"TCP  {new IPAddress(row[3])}:{rport}  ·  {state}");
+                                ? L.F($"TCP  listening on port {lport}")
+                                : $"TCP  {new IPAddress(row[3])}:{rport}  ·  " + L.T(state));
                         }
                     }
                 }
@@ -458,11 +469,11 @@ internal sealed unsafe class WinPlatform : IPlatform
     public List<StartupItem> Startup()
     {
         var list = new List<StartupItem>();
-        AddReg(list, Registry.CurrentUser, "HKCU", RunKey, "Run", "Just you", true);
-        AddReg(list, Registry.LocalMachine, "HKLM", RunKey, "Run", "All users", IsAdmin);
-        AddReg(list, Registry.LocalMachine, "HKLM", Run32Key, "Run32", "All users (32-bit)", IsAdmin);
-        AddFolder(list, Environment.GetFolderPath(Environment.SpecialFolder.Startup), Registry.CurrentUser, "HKCU", "Startup folder · you", true);
-        AddFolder(list, Environment.GetFolderPath(Environment.SpecialFolder.CommonStartup), Registry.LocalMachine, "HKLM", "Startup folder · all users", IsAdmin);
+        AddReg(list, Registry.CurrentUser, "HKCU", RunKey, "Run", L.T("Just you"), true);
+        AddReg(list, Registry.LocalMachine, "HKLM", RunKey, "Run", L.T("All users"), IsAdmin);
+        AddReg(list, Registry.LocalMachine, "HKLM", Run32Key, "Run32", L.T("All users (32-bit)"), IsAdmin);
+        AddFolder(list, Environment.GetFolderPath(Environment.SpecialFolder.Startup), Registry.CurrentUser, "HKCU", L.T("Startup folder · you"), true);
+        AddFolder(list, Environment.GetFolderPath(Environment.SpecialFolder.CommonStartup), Registry.LocalMachine, "HKLM", L.T("Startup folder · all users"), IsAdmin);
         foreach (var it in list) it.Icon = Icon(ExePath(it.Command), "");
         return list.OrderBy(i => i.Name, StringComparer.OrdinalIgnoreCase).ToList();
     }
@@ -530,7 +541,7 @@ internal sealed unsafe class WinPlatform : IPlatform
             it.Enabled = enable;
             return null;
         }
-        catch (UnauthorizedAccessException) { return "Windows needs admin rights to change this one. Use 'Restart as admin' in the sidebar."; }
+        catch (UnauthorizedAccessException) { return L.T("Windows needs admin rights to change this one. Use 'Restart as admin' in the sidebar."); }
         catch (Exception ex) { return ex.Message; }
     }
 
@@ -724,9 +735,9 @@ internal sealed unsafe class WinPlatform : IPlatform
         try
         {
             if (a.Source == "Steam" && a.Id != null) { Shell.Start($"steam://uninstall/{a.Id}"); return null; }
-            if (a.Source == "Epic") return "Epic games are uninstalled from the Epic Games Launcher (Library → ⋯ → Uninstall).";
+            if (a.Source == "Epic") return L.T("Epic games are uninstalled from the Epic Games Launcher (Library → ⋯ → Uninstall).");
             var cmd = a.UninstallCommand;
-            if (string.IsNullOrWhiteSpace(cmd)) return "This app didn't register an uninstaller. Use Windows Settings → Apps.";
+            if (string.IsNullOrWhiteSpace(cmd)) return L.T("This app didn't register an uninstaller. Use Windows Settings → Apps.");
             var msi = Regex.Match(cmd, @"msiexec(\.exe)?\s+/[IX]\s*(\{[0-9A-Fa-f-]+\})", RegexOptions.IgnoreCase);
             if (msi.Success) { Shell.Start("msiexec.exe", $"/x {msi.Groups[2].Value}"); return null; }
             Process.Start(new ProcessStartInfo("cmd.exe", $"/c \"{cmd}\"") { UseShellExecute = true, WindowStyle = ProcessWindowStyle.Hidden })?.Dispose();
@@ -746,19 +757,19 @@ internal sealed unsafe class WinPlatform : IPlatform
         string Chromium(string vendor) => Path.Combine(local, vendor, @"User Data\Default\Cache");
         return new List<CleanupItem>
         {
-            new() { Name = "Recycle Bin", Description = "Files you've deleted but not emptied yet.", IsTrash = true },
-            new() { Name = "Your temp files", Description = "Leftovers apps were supposed to delete. Files still in use are skipped.", Paths = new[] { Path.GetTempPath() } },
-            new() { Name = "Windows temp files", Description = "System temp folder.", Paths = new[] { Path.Combine(WinDir, "Temp") }, NeedsAdmin = true, AdminTag = "needs admin" },
-            new() { Name = "Shader caches (DirectX + NVIDIA)", Description = "Rebuilt automatically. Games may stutter briefly the first time you play after cleaning.",
+            new() { Name = L.T("Recycle Bin"), Description = L.T("Files you've deleted but not emptied yet."), IsTrash = true },
+            new() { Name = L.T("Your temp files"), Description = L.T("Leftovers apps were supposed to delete. Files still in use are skipped."), Paths = new[] { Path.GetTempPath() } },
+            new() { Name = L.T("Windows temp files"), Description = L.T("System temp folder."), Paths = new[] { Path.Combine(WinDir, "Temp") }, NeedsAdmin = true, AdminTag = L.T("needs admin") },
+            new() { Name = L.T("Shader caches (DirectX + NVIDIA)"), Description = L.T("Rebuilt automatically. Games may stutter briefly the first time you play after cleaning."),
                     Paths = new[] { Path.Combine(local, "D3DSCache"), Path.Combine(local, @"NVIDIA\DXCache"), Path.Combine(local, @"NVIDIA\GLCache"), Path.Combine(localLow, @"NVIDIA\PerDriverVersion\DXCache") } },
-            new() { Name = "Crash dumps", Description = "Memory dumps saved when apps or Windows crashed.", Paths = new[] { Path.Combine(local, "CrashDumps"), Path.Combine(WinDir, "Minidump") } },
-            new() { Name = "Windows Update downloads", Description = "Update files that are already installed.", Paths = new[] { Path.Combine(WinDir, @"SoftwareDistribution\Download") }, NeedsAdmin = true, AdminTag = "needs admin" },
-            new() { Name = "Browser caches", Description = "Brave, Chrome and Edge caches. Close the browser first, or files in use are skipped. You stay logged in.",
+            new() { Name = L.T("Crash dumps"), Description = L.T("Memory dumps saved when apps or Windows crashed."), Paths = new[] { Path.Combine(local, "CrashDumps"), Path.Combine(WinDir, "Minidump") } },
+            new() { Name = L.T("Windows Update downloads"), Description = L.T("Update files that are already installed."), Paths = new[] { Path.Combine(WinDir, @"SoftwareDistribution\Download") }, NeedsAdmin = true, AdminTag = L.T("needs admin") },
+            new() { Name = L.T("Browser caches"), Description = L.T("Brave, Chrome and Edge caches. Close the browser first, or files in use are skipped. You stay logged in."),
                     Paths = new[] { Chromium(@"BraveSoftware\Brave-Browser"), Chromium(@"Google\Chrome"), Chromium(@"Microsoft\Edge") } },
-            new() { Name = "Discord cache", Description = "Cached images and videos. Discord re-downloads what it needs. Close Discord first.",
+            new() { Name = L.T("Discord cache"), Description = L.T("Cached images and videos. Discord re-downloads what it needs. Close Discord first."),
                     Paths = new[] { Path.Combine(roaming, @"discord\Cache"), Path.Combine(roaming, @"discord\Code Cache") } },
-            new() { Name = "Downloads folder", Description = "Not cleaned automatically. Open it and delete what you don't need.", Paths = new[] { Path.Combine(user, "Downloads") }, CanClean = false },
-            new() { Name = "Old Windows install (Windows.old)", Description = "Left behind after a big Windows update. Remove it with Windows' own Disk Cleanup → 'Previous Windows installations'.",
+            new() { Name = L.T("Downloads folder"), Description = L.T("Not cleaned automatically. Open it and delete what you don't need."), Paths = new[] { Path.Combine(user, "Downloads") }, CanClean = false },
+            new() { Name = L.T("Old Windows install (Windows.old)"), Description = L.T("Left behind after a big Windows update. Remove it with Windows' own Disk Cleanup → 'Previous Windows installations'."),
                     Paths = new[] { Path.Combine(Path.GetPathRoot(WinDir)!, "Windows.old") }, CanClean = false },
         };
     }
@@ -808,11 +819,13 @@ internal sealed unsafe class WinPlatform : IPlatform
             .Select(d => new DriveRow
             {
                 Root = d.Name,
-                Label = d.VolumeLabel.Length > 0 ? $"{d.VolumeLabel} ({d.Name.TrimEnd('\\')})" : $"Drive {d.Name.TrimEnd('\\')}",
+                Label = d.VolumeLabel.Length > 0 ? $"{d.VolumeLabel} ({d.Name.TrimEnd('\\')})" : DriveLabel(d.Name.TrimEnd('\\')),
                 Total = d.TotalSize,
                 Free = d.AvailableFreeSpace,
             })
             .ToList();
+
+    static string DriveLabel(string letter) => L.F($"Drive {letter}");
 
     public HashSet<string> ScanExclusions(string root) => new();
 

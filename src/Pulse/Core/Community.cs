@@ -26,10 +26,14 @@ public sealed class SessionReport
     [JsonPropertyName("app_version")] public string AppVersion { get; set; } = "";
 
     /// <summary>Human-readable preview shown in Settings before anything is sent.</summary>
-    public string Preview() =>
-        $"System: {Os}\nCPU: {Cpu}\nGPU: {Gpu} ({VramGb} GB)\nRAM: {RamGb} GB\n" +
-        $"Game: {GameName} ({Game}), {Minutes} min\nAverage CPU {CpuAvg:0}%, GPU {GpuAvg:0}%, peak RAM {RamPeak:0}%, swapping {SwapAvg:0}/s, ping {PingAvg:0} ms\n" +
-        $"Result: {Community.VerdictText(Verdict)}\nRandom install number: {InstallId}";
+    public string Preview()
+    {
+        string result = Community.VerdictText(Verdict);
+        return L.F($"System: {Os}") + "\n" + $"CPU: {Cpu}\nGPU: {Gpu} ({VramGb} GB)\nRAM: {RamGb} GB\n" +
+               L.F($"Game: {GameName} ({Game}), {Minutes} min") + "\n" +
+               L.F($"Average CPU {CpuAvg:0}%, GPU {GpuAvg:0}%, peak RAM {RamPeak:0}%, swapping {SwapAvg:0}/s, ping {PingAvg:0} ms") + "\n" +
+               L.F($"Result: {result}") + "\n" + L.F($"Random install number: {InstallId}");
+    }
 }
 
 public sealed record HardwareInfo(string Os, string Cpu, string Gpu, int RamGb, int VramGb);
@@ -59,22 +63,22 @@ public static class Community
 
     public static string VerdictText(string v) => v switch
     {
-        "smooth" => "ran smoothly",
-        "ram" => "RAM was the bottleneck",
-        "cpu" => "CPU was the bottleneck",
-        "gpu" => "graphics card was the bottleneck",
-        "thermal" => "PC was overheating",
-        "network" => "internet connection was the problem",
+        "smooth" => L.T("ran smoothly"),
+        "ram" => L.T("RAM was the bottleneck"),
+        "cpu" => L.T("CPU was the bottleneck"),
+        "gpu" => L.T("graphics card was the bottleneck"),
+        "thermal" => L.T("PC was overheating"),
+        "network" => L.T("internet connection was the problem"),
         _ => v,
     };
 
     public static string IssueWord(string v) => v switch
     {
-        "ram" => "running out of RAM",
-        "cpu" => "CPU maxed out",
-        "gpu" => "graphics card maxed out",
-        "thermal" => "overheating",
-        "network" => "unstable internet",
+        "ram" => L.T("running out of RAM"),
+        "cpu" => L.T("CPU maxed out"),
+        "gpu" => L.T("graphics card maxed out"),
+        "thermal" => L.T("overheating"),
+        "network" => L.T("unstable internet"),
         _ => v,
     };
 

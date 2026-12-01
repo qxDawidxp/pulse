@@ -513,8 +513,20 @@ internal sealed class LinuxPlatform : IPlatform
     public ProcDetail Details(ProcInfo p, Snapshot s)
     {
         var d = new ProcDetail { Title = p.Display, Subtitle = p.Exe };
-        Common.AddKnowledge(d, p.Exe);
         string dir = $"/proc/{p.Pid}";
+        var facts = new ProcFacts
+        {
+            Exe = p.Exe, Display = p.Display, Path = p.Path, IsSystem = p.IsSystem, Parent = Common.ParentExe(p, s),
+            KernelThread = p.Path == null && (p.ParentPid == 2 || p.Pid == 2),
+            InSystemFolder = p.Path != null && (p.Path.StartsWith("/usr/lib/") || p.Path.StartsWith("/usr/libexec/") || p.Path.StartsWith("/usr/sbin/") || p.Path.StartsWith("/sbin/")),
+        };
+        // systemd service this process belongs to (from its control group)
+        foreach (var line in ReadLines(dir + "/cgroup"))
+        {
+            var unit = line.Split('/').LastOrDefault() ?? "";
+            if (unit.EndsWith(".service") && !unit.StartsWith("user@") && !unit.StartsWith("app-")) facts.Services.Add(unit[..^8]);
+        }
+        if (p.Path != null) (facts.Package, facts.PackageSummary) = PackageFor(p.Path);
 
         var status = new Dictionary<string, string>();
         foreach (var line in ReadLines(dir + "/status"))
@@ -523,54 +535,99 @@ internal sealed class LinuxPlatform : IPlatform
             if (c > 0) status[line[..c]] = line[(c + 1)..].Trim();
         }
 
-        var proc = new DetailSection { Header = "PROCESS" };
-        proc.Add("PID", p.Pid.ToString());
-        proc.Add("Parent", Common.ParentText(p, s));
+        var proc = new DetailSection { Header = L.T("PROCESS") };
+        proc.Add(L.T("PID"), p.Pid.ToString());
+        proc.Add(L.T("Parent"), Common.ParentText(p, s));
         if (_bootTime > 0 && p.StartTicks > 0)
         {
             var started = DateTimeOffset.FromUnixTimeSeconds((long)(_bootTime + p.StartTicks / ClkTck)).LocalDateTime;
-            proc.Add("Started", $"{started:g}  ({Fmt.Span(DateTime.Now - started)} ago)");
+            string ago = Fmt.Span(DateTime.Now - started);
+            proc.Add(L.T("Started"), $"{started:yyyy-MM-dd HH:mm}  (" + L.F($"{ago} ago") + ")");
         }
-        if (status.TryGetValue("Uid", out var uidLine) && uint.TryParse(uidLine.Split('\t', ' ')[0], out var uid)) proc.Add("User", UserName(uid));
-        if (status.TryGetValue("State", out var state)) proc.Add("State", state);
+        if (status.TryGetValue("Uid", out var uidLine) && uint.TryParse(uidLine.Split('\t', ' ')[0], out var uid)) proc.Add(L.T("User"), UserName(uid));
+        if (status.TryGetValue("State", out var state)) proc.Add(L.T("State"), state);
         try
         {
             using var sp = Process.GetProcessById(p.Pid);
-            proc.Add("Priority", sp.PriorityClass.ToString());
-            proc.Add("CPU time used", Fmt.Span(sp.TotalProcessorTime));
+            proc.Add(L.T("Priority"), L.T(sp.PriorityClass.ToString()));
+            proc.Add(L.T("CPU time used"), Fmt.Span(sp.TotalProcessorTime));
         }
         catch { }
         int fds = -1;
         try { fds = Directory.GetFiles(dir + "/fd").Length; } catch { }
-        if (fds >= 0) proc.Add("Open files", fds.ToString("N0"));
-        if (status.TryGetValue("VmHWM", out var hwm)) proc.Add("Peak memory", hwm);
-        if (status.TryGetValue("VmSwap", out var swap) && swap != "0 kB") proc.Add("Swapped out", swap);
+        if (fds >= 0) proc.Add(L.T("Open files"), fds.ToString("N0"));
+        if (status.TryGetValue("VmHWM", out var hwm)) proc.Add(L.T("Peak memory"), hwm);
+        if (status.TryGetValue("VmSwap", out var swap) && swap != "0 kB") proc.Add(L.T("Swapped out"), swap);
         d.Sections.Add(proc);
 
-        var live = Common.LiveSection(p, "Open files");
+        if (facts.Services.Count > 0) proc.Add(L.T("Services"), string.Join(", ", facts.Services));
+        if (facts.Package != null) proc.Add(L.T("Package"), facts.Package);
+        var live = Common.LiveSection(p, L.T("Open files"));
         d.Sections.Add(live);
 
-        var file = new DetailSection { Header = "FILE" };
-        file.Add("Path", p.Path);
+        var file = new DetailSection { Header = L.T("FILE") };
+        file.Add(L.T("Path"), p.Path);
         try
         {
             if (p.Path != null && File.Exists(p.Path))
             {
                 var fi = new FileInfo(p.Path);
-                file.Add("File size", Fmt.Bytes(fi.Length));
-                file.Add("Modified", fi.LastWriteTime.ToString("g"));
+                file.Add(L.T("File size"), Fmt.Bytes(fi.Length));
+                file.Add(L.T("Modified"), fi.LastWriteTime.ToString("yyyy-MM-dd HH:mm"));
             }
         }
         catch { }
-        try { file.Add("Command line", File.ReadAllText(dir + "/cmdline").Replace('\0', ' ').Trim()); } catch { }
-        try { file.Add("Working folder", new DirectoryInfo(dir + "/cwd").LinkTarget); } catch { }
-        if (p.Path?.Contains("/flatpak/") == true) file.Add("Packaged as", "Flatpak");
-        else if (p.Path?.StartsWith("/snap/") == true) file.Add("Packaged as", "Snap");
+        try { file.Add(L.T("Command line"), File.ReadAllText(dir + "/cmdline").Replace('\0', ' ').Trim()); } catch { }
+        try { file.Add(L.T("Working folder"), new DirectoryInfo(dir + "/cwd").LinkTarget); } catch { }
+        if (p.Path?.Contains("/flatpak/") == true) file.Add(L.T("Packaged as"), "Flatpak");
+        else if (p.Path?.StartsWith("/snap/") == true) file.Add(L.T("Packaged as"), "Snap");
         d.Sections.Add(file);
 
+        if (facts.Package == null && DesktopName(p.Exe) is { } appName && !string.Equals(appName, p.Exe, StringComparison.OrdinalIgnoreCase))
+            facts.Description = appName;
+        Common.Explain(d, facts);
         Common.AddChildren(d, p, s);
         d.Connections.AddRange(Connections(p.Pid));
         return d;
+    }
+
+    readonly Dictionary<string, (string?, string?)> _packages = new();
+
+    /// <summary>Which system package installed this file, and its one-line description (apt, dnf or pacman).</summary>
+    (string? Package, string? Summary) PackageFor(string path)
+    {
+        if (_packages.TryGetValue(path, out var cached)) return cached;
+        (string?, string?) r = (null, null);
+        var (c, o) = Shell.Run("dpkg", $"-S \"{path}\"", 3000);
+        if (c == 0 && o.Contains(':'))
+        {
+            var pkg = o.Split('\n')[0].Split(':')[0].Split(',')[0].Trim();
+            var (_, sum) = Shell.Run("dpkg-query", $"-W -f=${{binary:Summary}} {pkg}", 3000);
+            r = (pkg, string.IsNullOrWhiteSpace(sum) ? null : sum.Trim());
+        }
+        else
+        {
+            (c, o) = Shell.Run("rpm", $"-qf --qf %{{NAME}}\\n%{{SUMMARY}} \"{path}\"", 3000);
+            if (c == 0 && o.Length > 0)
+            {
+                var lines = o.Split('\n');
+                r = (lines[0].Trim(), lines.Length > 1 ? lines[1].Trim() : null);
+            }
+            else
+            {
+                (c, o) = Shell.Run("pacman", $"-Qo \"{path}\"", 3000);
+                var m = Regex.Match(o, @"is owned by (\S+)");
+                if (c == 0 && m.Success)
+                {
+                    var pkg = m.Groups[1].Value;
+                    var (_, info) = Shell.Run("pacman", $"-Qi {pkg}", 3000);
+                    var desc = Regex.Match(info, @"^Description\s*:\s*(.+)$", RegexOptions.Multiline);
+                    r = (pkg, desc.Success ? desc.Groups[1].Value.Trim() : null);
+                }
+            }
+        }
+        _packages[path] = r;
+        return r;
     }
 
     static List<string> Connections(int pid)
@@ -596,9 +653,9 @@ internal sealed class LinuxPlatform : IPlatform
                     if (f.Length < 10 || !inodes.Contains(f[9])) continue;
                     var (_, lport) = Endpoint(f[1]);
                     var (raddr, rport) = Endpoint(f[2]);
-                    if (proto == "TCP" && f[3] == "0A") list.Add($"TCP  listening on port {lport}");
-                    else if (proto == "UDP") list.Add(rport == 0 ? $"UDP  port {lport}" : $"UDP  {raddr}:{rport}");
-                    else list.Add($"TCP  {raddr}:{rport}  ·  {(f[3] == "01" ? "Connected" : "Closing")}");
+                    if (proto == "TCP" && f[3] == "0A") list.Add(L.F($"TCP  listening on port {lport}"));
+                    else if (proto == "UDP") list.Add(rport == 0 ? L.F($"UDP  port {lport}") : $"UDP  {raddr}:{rport}");
+                    else list.Add($"TCP  {raddr}:{rport}  ·  " + (f[3] == "01" ? L.T("Connected") : L.T("Closing")));
                 }
         }
         catch { }
@@ -637,7 +694,7 @@ internal sealed class LinuxPlatform : IPlatform
                 {
                     Name = kv.GetValueOrDefault("Name", Path.GetFileNameWithoutExtension(file)),
                     Command = kv.GetValueOrDefault("Exec", ""),
-                    Where = user ? "Just you" : "All users",
+                    Where = user ? L.T("Just you") : L.T("All users"),
                     Key = file,
                     Extra = name,
                     CanChange = true,
@@ -791,9 +848,10 @@ internal sealed class LinuxPlatform : IPlatform
         if (a.UninstallCommand != null)
         {
             clipboard = a.UninstallCommand;
-            return $"Copied the uninstall command to your clipboard. Paste it into a terminal:  {a.UninstallCommand}";
+            string command = a.UninstallCommand;
+            return L.F($"Copied the uninstall command to your clipboard. Paste it into a terminal:  {command}");
         }
-        return "Pulse doesn't know how to uninstall this one.";
+        return L.T("Pulse doesn't know how to uninstall this one.");
     }
 
     // ------------------------------------------------------------------ cleanup
@@ -803,15 +861,15 @@ internal sealed class LinuxPlatform : IPlatform
         var steam = SteamRoot();
         var items = new List<CleanupItem>
         {
-            new() { Name = "Trash", Description = "Files you've deleted but not emptied yet.", IsTrash = true, Paths = new[] { Path.Combine(Home, ".local/share/Trash/files"), Path.Combine(Home, ".local/share/Trash/info") } },
-            new() { Name = "Your cache folder (~/.cache)", Description = "Browser caches, thumbnails and app caches. Apps rebuild what they need. Close browsers first.", Paths = new[] { Path.Combine(Home, ".cache") } },
+            new() { Name = L.T("Trash"), Description = L.T("Files you've deleted but not emptied yet."), IsTrash = true, Paths = new[] { Path.Combine(Home, ".local/share/Trash/files"), Path.Combine(Home, ".local/share/Trash/info") } },
+            new() { Name = L.T("Your cache folder (~/.cache)"), Description = L.T("Browser caches, thumbnails and app caches. Apps rebuild what they need. Close browsers first."), Paths = new[] { Path.Combine(Home, ".cache") } },
         };
         if (steam != null)
-            items.Add(new() { Name = "Steam shader caches", Description = "Pre-compiled shaders. Steam rebuilds them, so games may stutter briefly on first launch.", Paths = new[] { Path.Combine(steam, "steamapps/shadercache") } });
-        items.Add(new() { Name = "Package download cache", Description = "Installer files kept after updates (apt / pacman / dnf).", Paths = new[] { "/var/cache/apt/archives", "/var/cache/pacman/pkg", "/var/cache/dnf" }, NeedsAdmin = true, AdminTag = "needs root" });
-        items.Add(new() { Name = "Crash reports", Description = "Saved crash reports.", Paths = new[] { "/var/crash", Path.Combine(Home, ".local/share/apport") }, NeedsAdmin = true, AdminTag = "needs root" });
-        items.Add(new() { Name = "System logs", Description = "Not cleaned here. To shrink them run:  sudo journalctl --vacuum-size=200M", Paths = new[] { "/var/log/journal" }, CanClean = false });
-        items.Add(new() { Name = "Downloads folder", Description = "Not cleaned automatically. Open it and delete what you don't need.", Paths = new[] { Path.Combine(Home, "Downloads") }, CanClean = false });
+            items.Add(new() { Name = L.T("Steam shader caches"), Description = L.T("Pre-compiled shaders. Steam rebuilds them, so games may stutter briefly on first launch."), Paths = new[] { Path.Combine(steam, "steamapps/shadercache") } });
+        items.Add(new() { Name = L.T("Package download cache"), Description = L.T("Installer files kept after updates (apt / pacman / dnf)."), Paths = new[] { "/var/cache/apt/archives", "/var/cache/pacman/pkg", "/var/cache/dnf" }, NeedsAdmin = true, AdminTag = L.T("needs root") });
+        items.Add(new() { Name = L.T("Crash reports"), Description = L.T("Saved crash reports."), Paths = new[] { "/var/crash", Path.Combine(Home, ".local/share/apport") }, NeedsAdmin = true, AdminTag = L.T("needs root") });
+        items.Add(new() { Name = L.T("System logs"), Description = L.T("Not cleaned here. To shrink them run:  sudo journalctl --vacuum-size=200M"), Paths = new[] { "/var/log/journal" }, CanClean = false });
+        items.Add(new() { Name = L.T("Downloads folder"), Description = L.T("Not cleaned automatically. Open it and delete what you don't need."), Paths = new[] { Path.Combine(Home, "Downloads") }, CanClean = false });
         return items;
     }
 
@@ -852,7 +910,7 @@ internal sealed class LinuxPlatform : IPlatform
                     if (mp.StartsWith("/boot") || mp.StartsWith("/snap") || mp.StartsWith("/var/lib/docker") || mp.StartsWith("/run") || mp.StartsWith("/proc") || mp.StartsWith("/sys")) continue;
                     // one row per filesystem (btrfs subvolumes show up several times)
                     if (rows.Any(r => r.Total == d.TotalSize && Math.Abs(r.Free - d.AvailableFreeSpace) < 64 * 1024 * 1024)) continue;
-                    rows.Add(new DriveRow { Root = mp, Label = mp == "/" ? "System (/)" : mp, Total = d.TotalSize, Free = d.AvailableFreeSpace });
+                    rows.Add(new DriveRow { Root = mp, Label = mp == "/" ? L.T("System (/)") : mp, Total = d.TotalSize, Free = d.AvailableFreeSpace });
                 }
                 catch { }
             }

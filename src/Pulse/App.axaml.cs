@@ -12,6 +12,10 @@ public partial class App : Application
 
     public override void OnFrameworkInitializationCompleted()
     {
+        foreach (var icon in TrayIcon.GetIcons(this) ?? new TrayIcons())
+            if (icon.Menu != null)
+                foreach (var item in icon.Menu.Items.OfType<NativeMenuItem>())
+                    if (item.Header is string h) item.Header = L.T(h);
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
             var w = new MainWindow();

@@ -29,14 +29,16 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        Translator.Apply(this);
+        if (ProcList.ContextMenu != null) Translator.Apply(ProcList.ContextMenu);
         _plat.Ping.Host = _settings.PingHost;
 
-        CardCpu.Setup("CPU", Palette.Bone);
-        CardRam.Setup("MEMORY (RAM)", Palette.Violet);
-        CardGpu.Setup("GPU", Palette.Green);
-        CardDisk.Setup("DISK", Palette.Amber);
-        CardNet.Setup("NETWORK", Palette.Steel);
-        CardPing.Setup("PING (INTERNET)", Palette.White);
+        CardCpu.Setup(L.T("CPU"), Palette.Bone);
+        CardRam.Setup(L.T("MEMORY (RAM)"), Palette.Violet);
+        CardGpu.Setup(L.T("GPU"), Palette.Green);
+        CardDisk.Setup(L.T("DISK"), Palette.Amber);
+        CardNet.Setup(L.T("NETWORK"), Palette.Steel);
+        CardPing.Setup(L.T("PING (INTERNET)"), Palette.White);
 
         ProcList.ItemsSource = _rows;
         BoostList.ItemsSource = _boost;
@@ -46,14 +48,15 @@ public partial class MainWindow : Window
         bool canElevate = OperatingSystem.IsWindows() && !_plat.IsAdmin;
         AdminBtn.IsVisible = canElevate;
         SideStatus.Text = _plat.IsAdmin
-            ? $"Running as {_plat.AdminWord}."
+            ? (OperatingSystem.IsWindows() ? L.T("Running as admin.") : L.T("Running as root."))
             : OperatingSystem.IsWindows()
-                ? "Running without admin. A few system apps can't be closed from here."
-                : "Running as your user. Some system processes can only be managed as root.";
+                ? L.T("Running without admin. A few system apps can't be closed from here.")
+                : L.T("Running as your user. Some system processes can only be managed as root.");
 
         Opened += async (_, _) =>
         {
             if (Program.Args.Contains("--minimized")) WindowState = WindowState.Minimized;
+            if (Program.Arg("--open") == "Settings") NavSettings.IsChecked = true;
             _ = SelfShotAsync();
             _ = CommunityStartupAsync();
             await LoopAsync();
@@ -150,34 +153,38 @@ public partial class MainWindow : Window
         var h = _hist;
         string clock = s.CpuGHz > 0 ? $"{s.CpuGHz:0.00} GHz · " : "";
         string temp = s.CpuTempC is double ct ? $" · {ct:0}°C" : "";
-        CardCpu.Update($"{s.Cpu:0}%", $"{clock}{s.ProcessCount} processes{temp}\n{s.ThreadCount:N0} threads" + (s.HandleCount > 0 ? $" · {s.HandleCount:N0} handles" : ""),
-            H(h, x => x.Cpu), 100, s.Cpu >= 90 ? "MAXED" : null, Palette.Red);
+        string threads = s.ThreadCount.ToString("N0"), handles = s.HandleCount.ToString("N0");
+        CardCpu.Update($"{s.Cpu:0}%", clock + L.F($"{s.ProcessCount} processes") + temp + "\n" + L.F($"{threads} threads") + (s.HandleCount > 0 ? " · " + L.F($"{handles} handles") : ""),
+            H(h, x => x.Cpu), 100, s.Cpu >= 90 ? L.T("MAXED") : null, Palette.Red);
 
         double used = (s.RamTotal - s.RamAvail) / Fmt.GB;
+        string free = Fmt.Bytes(s.RamAvail);
         CardRam.Update($"{used:0.0} / {s.RamTotal / Fmt.GB:0.0} GB",
-            $"{s.RamUsedPct:0}% used · {Fmt.Bytes(s.RamAvail)} free\nSwapping {s.PagesIn:0} pages/s · committed {s.CommitUsed / Fmt.GB:0} / {s.CommitLimit / Fmt.GB:0} GB",
+            L.F($"{s.RamUsedPct:0}% used · {free} free") + "\n" + L.F($"Swapping {s.PagesIn:0} pages/s · committed {s.CommitUsed / Fmt.GB:0} / {s.CommitLimit / Fmt.GB:0} GB"),
             H(h, x => x.RamUsedPct), 100,
-            s.RamUsedPct >= 85 ? "LOW" : s.RamUsedPct >= 75 ? "HIGH" : null, s.RamUsedPct >= 85 ? Palette.Red : Palette.Amber);
+            s.RamUsedPct >= 85 ? L.T("LOW") : s.RamUsedPct >= 75 ? L.T("HIGH") : null, s.RamUsedPct >= 85 ? Palette.Red : Palette.Amber);
 
         var nv = s.Nv;
-        if (s.GpuName.Length > 0) CardGpu.SetTitle("GPU · " + s.GpuName.Replace("NVIDIA ", "").Replace("GeForce ", "").ToUpperInvariant());
+        if (s.GpuName.Length > 0) CardGpu.SetTitle(L.T("GPU") + " · " + s.GpuName.Replace("NVIDIA ", "").Replace("GeForce ", "").ToUpperInvariant());
         string gpuSub = nv != null
-            ? $"{nv.TempC}°C · {nv.PowerW:0} W · {nv.ClockMHz} MHz{(nv.HasFan ? $" · fan {nv.FanPct}%" : "")}\nVRAM {Fmt.Bytes(nv.VramUsed)} / {Fmt.Bytes(nv.VramTotal)}"
-            : s.VramTotal > 0 ? $"VRAM {Fmt.Bytes(s.VramUsed)} / {Fmt.Bytes(s.VramTotal)}" : s.VramUsed > 0 ? $"VRAM {Fmt.Bytes(s.VramUsed)}" : "No GPU details available";
-        CardGpu.Update($"{s.Gpu:0}%", gpuSub, H(h, x => x.Gpu), 100, nv != null && nv.TempC >= 83 ? "HOT" : null, Palette.Red);
+            ? $"{nv.TempC}°C · {nv.PowerW:0} W · {nv.ClockMHz} MHz" + (nv.HasFan ? " · " + L.F($"fan {nv.FanPct}%") : "") + $"\nVRAM {Fmt.Bytes(nv.VramUsed)} / {Fmt.Bytes(nv.VramTotal)}"
+            : s.VramTotal > 0 ? $"VRAM {Fmt.Bytes(s.VramUsed)} / {Fmt.Bytes(s.VramTotal)}" : s.VramUsed > 0 ? $"VRAM {Fmt.Bytes(s.VramUsed)}" : L.T("No GPU details available");
+        CardGpu.Update($"{s.Gpu:0}%", gpuSub, H(h, x => x.Gpu), 100, nv != null && nv.TempC >= 83 ? L.T("HOT") : null, Palette.Red);
 
-        CardDisk.Update($"{s.DiskActive:0}%", $"{Fmt.Rate(s.DiskBytes)} read + write\nactive time", H(h, x => x.DiskActive), 100, s.DiskActive >= 90 ? "BUSY" : null, Palette.Amber);
+        string rate = Fmt.Rate(s.DiskBytes);
+        CardDisk.Update($"{s.DiskActive:0}%", L.F($"{rate} read + write") + "\n" + L.T("active time"), H(h, x => x.DiskActive), 100, s.DiskActive >= 90 ? L.T("BUSY") : null, Palette.Amber);
 
         double netMax = Math.Max(256 * Fmt.KB, h.Max(x => Math.Max(x.NetRx, x.NetTx))) * 1.15;
-        CardNet.Update($"↓ {Fmt.Rate(s.NetRx)}", $"↑ {Fmt.Rate(s.NetTx)}\n{s.NetRx * 8 / 1e6:0.0} Mbps down · {s.NetTx * 8 / 1e6:0.0} Mbps up", H(h, x => x.NetRx), netMax);
+        CardNet.Update($"↓ {Fmt.Rate(s.NetRx)}", $"↑ {Fmt.Rate(s.NetTx)}\n" + L.F($"{s.NetRx * 8 / 1e6:0.0} Mbps down · {s.NetTx * 8 / 1e6:0.0} Mbps up"), H(h, x => x.NetRx), netMax);
 
         var p = s.Ping;
         var ph = H(h, x => Math.Max(0, x.Ping.Last));
-        CardPing.Update(p.Count == 0 ? "…" : p.Last < 0 ? "timeout" : $"{p.Last:0} ms",
-            p.Count == 0 ? $"Measuring ping to {p.Host}…" : $"avg {p.Avg:0} ms · jitter {p.Jitter:0} ms · loss {p.LossPct:0}%\nto {p.Host}",
-            ph, Math.Max(60, (ph.Length > 0 ? ph.Max() : 0) * 1.2), p.LossPct >= 3 ? "LOSS" : p.Avg >= 120 ? "SLOW" : null, Palette.Red);
+        CardPing.Update(p.Count == 0 ? "…" : p.Last < 0 ? L.T("timeout") : $"{p.Last:0} ms",
+            p.Count == 0 ? L.F($"Measuring ping to {p.Host}…") : L.F($"avg {p.Avg:0} ms · jitter {p.Jitter:0} ms · loss {p.LossPct:0}%") + "\n" + L.F($"to {p.Host}"),
+            ph, Math.Max(60, (ph.Length > 0 ? ph.Max() : 0) * 1.2), p.LossPct >= 3 ? L.T("LOSS") : p.Avg >= 120 ? L.T("SLOW") : null, Palette.Red);
 
-        OverviewSub.Text = $"Up for {Fmt.Span(s.Uptime)} · {_plat.Name}" + (_game != null ? $" · game: {_game.Display}" : "");
+        string up = Fmt.Span(s.Uptime);
+        OverviewSub.Text = L.F($"Up for {up}") + $" · {_plat.Name}" + (_game != null ? " · " + L.F($"game: {_game.Display}") : "");
         var top = _apps.Where(a => !a.IsSystem).OrderByDescending(a => a.Score).Take(8).ToList();
         foreach (var a in top) a.Icon = _plat.Icon(a.Path, a.Exe);
         TopApps.ItemsSource = top;
@@ -242,7 +249,8 @@ public partial class MainWindow : Window
         if (sel != null && !_rows.Contains(sel)) ProcList_SelectionChanged(null, null!);
 
         if (_procStatusUntil < DateTime.Now)
-            ProcStatus.Text = $"{_last.ProcessCount} processes · {_apps.Count} apps · CPU {_last.Cpu:0}% · RAM {_last.RamUsedPct:0}% · GPU {_last.Gpu:0}%   ·   Click an app for details · right-click for options · 'Swapping' = waiting on the disk because RAM is full";
+            ProcStatus.Text = L.F($"{_last.ProcessCount} processes · {_apps.Count} apps · CPU {_last.Cpu:0}% · RAM {_last.RamUsedPct:0}% · GPU {_last.Gpu:0}%") + "   ·   " +
+                              L.T("Click an app for details · right-click for options · 'Swapping' = waiting on the disk because RAM is full");
     }
 
     /// <summary>Makes the collection match the wanted order with the fewest changes (keeps selection and scroll).</summary>
@@ -301,19 +309,19 @@ public partial class MainWindow : Window
 
     async Task EndSelected(bool tree)
     {
-        if (Selected is not { } r) { ProcMessage("Select an app in the list first."); return; }
+        if (Selected is not { } r) { ProcMessage(L.T("Select an app in the list first.")); return; }
         if (_plat.Protected.Contains(r.Exe))
         {
-            await Dialog.Info(this, "Can't end this one", $"{r.Name} is a core part of {_plat.SystemWord}. Ending it would crash the system or sign you out, so Pulse won't do it.");
+            await Dialog.Info(this, L.T("Can't end this one"), L.F($"{r.Name} is a core part of the system. Ending it would crash the system or sign you out, so Pulse won't do it."));
             return;
         }
-        string msg = (r.Pids.Count > 1 ? $"End all {r.Pids.Count} processes of {r.Name}?" : $"End {r.Name}?") +
-                     (tree ? " Everything it started will be ended too." : "") +
-                     (r.Exe.StartsWith("claude", StringComparison.OrdinalIgnoreCase) ? "\n\nThis is the Claude app. Your open Claude chats will close too." : "") +
-                     "\n\nAny unsaved work in it will be lost.";
-        if (!await Dialog.Confirm(this, tree ? "End process tree" : "End task", msg, "End it", danger: true)) return;
+        string msg = (r.Pids.Count > 1 ? L.F($"End all {r.Pids.Count} processes of {r.Name}?") : L.F($"End {r.Name}?")) +
+                     (tree ? " " + L.T("Everything it started will be ended too.") : "") +
+                     (r.Exe.StartsWith("claude", StringComparison.OrdinalIgnoreCase) ? "\n\n" + L.T("This is the Claude app. Your open Claude chats will close too.") : "") +
+                     "\n\n" + L.T("Any unsaved work in it will be lost.");
+        if (!await Dialog.Confirm(this, tree ? L.T("End process tree") : L.T("End task"), msg, L.T("End it"), danger: true)) return;
         var (ok, fail, err) = Shell.Kill(r.Pids, tree);
-        ProcMessage(fail == 0 ? $"Ended {r.Name} ({ok} process{(ok == 1 ? "" : "es")})." : $"Ended {ok}, couldn't end {fail}: {err}");
+        ProcMessage(fail == 0 ? L.F($"Ended {r.Name} ({ok} processes).") : L.F($"Ended {ok}, couldn't end {fail}: {err}"));
     }
 
     void Priority_Click(object? sender, RoutedEventArgs e)
@@ -334,18 +342,19 @@ public partial class MainWindow : Window
     {
         var cls = Enum.Parse<ProcessPriorityClass>(tag);
         var (ok, fail, err) = Shell.SetPriority(r.Pids, cls);
-        ProcMessage(fail == 0 ? $"Set {r.Name} to {cls} priority." : $"Changed {ok}, failed {fail}: {err}" + (OperatingSystem.IsLinux() && !_plat.IsAdmin ? " (raising priority on Linux needs root)" : ""));
+        string level = L.T(cls.ToString());
+        ProcMessage(fail == 0 ? L.F($"Set {r.Name} to {level} priority.") : L.F($"Changed {ok}, failed {fail}: {err}") + (OperatingSystem.IsLinux() && !_plat.IsAdmin ? " " + L.T("(raising priority on Linux needs root)") : ""));
     }
 
     void OpenLocation_Click(object? sender, RoutedEventArgs e)
     {
         if (Selected?.Path is { } p) _plat.RevealFile(p);
-        else ProcMessage("The system doesn't show where this process lives.");
+        else ProcMessage(L.T("The system doesn't show where this process lives."));
     }
 
     async void CopyPath_Click(object? sender, RoutedEventArgs e)
     {
-        if (Selected?.Path is { } p && Clipboard != null) { await Clipboard.SetTextAsync(p); ProcMessage("Path copied."); }
+        if (Selected?.Path is { } p && Clipboard != null) { await Clipboard.SetTextAsync(p); ProcMessage(L.T("Path copied.")); }
     }
 
     void SearchOnline_Click(object? sender, RoutedEventArgs e)
@@ -391,19 +400,19 @@ public partial class MainWindow : Window
             if (Selected != r) return;
             DetIcon.Source = r.Icon;
             DetTitle.Text = r.Name;
-            DetSub.Text = r.Pids.Count > 1 ? $"{r.Exe} · {r.Pids.Count} processes (showing the biggest, PID {main.Pid})" : $"{r.Exe} · PID {main.Pid}";
+            DetSub.Text = r.Pids.Count > 1 ? $"{r.Exe} · " + L.F($"{r.Pids.Count} processes (showing the biggest, PID {main.Pid})") : $"{r.Exe} · PID {main.Pid}";
             DetWhat.Text = d.WhatIsIt;
             DetSafety.Text = d.Safety;
             DetSafety.Foreground = d.SafetyBrush;
             if (r.Pids.Count > 1)
             {
-                var all = new DetailSection { Header = $"ALL {r.Pids.Count} PROCESSES" };
+                var all = new DetailSection { Header = L.F($"ALL {r.Pids.Count} PROCESSES") };
                 foreach (var p in snap.Procs.Where(p => r.Pids.Contains(p.Pid)).OrderByDescending(p => p.PrivateWs).Take(20))
-                    all.Add($"PID {p.Pid}", $"{Fmt.Bytes(p.PrivateWs)} · {p.Cpu:0.0}% CPU" + (p.Gpu >= 1 ? $" · {p.Gpu:0}% GPU" : ""));
+                    all.Add($"PID {p.Pid}", $"{Fmt.Bytes(p.PrivateWs)} · " + L.F($"{p.Cpu:0.0}% CPU") + (p.Gpu >= 1 ? " · " + L.F($"{p.Gpu:0}% GPU") : ""));
                 d.Sections.Add(all);
             }
             DetSections.ItemsSource = d.Sections;
-            DetConnTitle.Text = d.Connections.Count == 0 ? "NETWORK CONNECTIONS: NONE" : $"NETWORK CONNECTIONS ({d.Connections.Count})";
+            DetConnTitle.Text = d.Connections.Count == 0 ? L.T("NETWORK CONNECTIONS: NONE") : L.F($"NETWORK CONNECTIONS ({d.Connections.Count})");
             DetConns.ItemsSource = d.Connections.Take(40).ToList();
         }
         catch (Exception ex) { Log.Error(ex); }
@@ -510,21 +519,21 @@ public partial class MainWindow : Window
     async Task CheckForUpdateAsync(bool manual)
     {
         if (_updateDialogOpen) return;
-        UpdateStatus.Text = "Checking…";
+        UpdateStatus.Text = L.T("Checking…");
         var (info, error) = await Updater.CheckAsync();
         if (error != null)
         {
-            UpdateStatus.Text = $"Couldn't check for updates ({error}).";
+            UpdateStatus.Text = L.F($"Couldn't check for updates ({error}).");
             return;
         }
         _settings.LastUpdateCheck = DateTime.Now;
         _settings.Save();
         if (info == null)
         {
-            UpdateStatus.Text = $"You're up to date (Pulse {Updater.Current}). Last checked {DateTime.Now:t}.";
+            UpdateStatus.Text = L.F($"You're up to date (Pulse {Updater.Current}). Last checked {DateTime.Now:HH:mm}.");
             return;
         }
-        UpdateStatus.Text = $"Pulse {info.Version} is available.";
+        UpdateStatus.Text = L.F($"Pulse {info.Version} is available.");
         if (!manual && _settings.SkippedVersion == info.Version.ToString()) return;
         if (!IsVisible) ShowFromTray();
         _updateDialogOpen = true;

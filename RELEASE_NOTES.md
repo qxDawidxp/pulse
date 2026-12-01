@@ -1,6 +1,5 @@
-Pulse 2.1: community stats.
+Pulse 2.2: languages and smarter process notes.
 
-• New, optional: share anonymous game performance to help other players. Pulse asks once and nothing is sent unless you say yes.
-• Lag Doctor now shows how your game runs on PCs like yours, e.g. "on PCs with your RTX 3060, Roblox runs smoothly 87% of the time".
-• Settings shows exactly what a report contains, lets you turn sharing off, and has a "Delete my data" button.
-• No name, account or IP address is ever stored. Results only appear once at least 3 different PCs have reported a game.
+• Pulse now speaks Polish, Spanish and French as well as English. It follows your system language automatically, or pick one in Settings → Language.
+• Clicking a process now almost always tells you what it is. The built-in guide covers far more programs, and for everything else Pulse works it out from the Windows services it runs, the Linux package it comes from, its publisher or the app that started it.
+• Processes running from a temp or Downloads folder are flagged so you can check them.

@@ -79,16 +79,16 @@ public static class Updater
         }
         catch (Exception ex)
         {
-            return (null, ex is HttpRequestException ? "offline or GitHub unreachable" : ex.Message);
+            return (null, ex is HttpRequestException ? L.T("offline or GitHub unreachable") : ex.Message);
         }
     }
 
     /// <summary>Downloads, verifies and installs. Returns null on success (the app should then exit), else an error.</summary>
     public static async Task<string?> InstallAsync(UpdateInfo info, IProgress<double> progress)
     {
-        if (info.AssetUrl == null) return "This release has no download for your system yet.";
+        if (info.AssetUrl == null) return L.T("This release has no download for your system yet.");
         var exe = Environment.ProcessPath;
-        if (exe == null) return "Couldn't find where Pulse is running from.";
+        if (exe == null) return L.T("Couldn't find where Pulse is running from.");
         string dir = Path.GetDirectoryName(exe)!;
         string tmp = Path.Combine(dir, Path.GetFileName(exe) + ".download");
         try
@@ -97,7 +97,7 @@ public static class Updater
         }
         catch
         {
-            return $"Pulse can't write to {dir}. Download the new version from the website instead.";
+            return L.F($"Pulse can't write to {dir}. Download the new version from the website instead.");
         }
 
         try
@@ -114,7 +114,7 @@ public static class Updater
                     if (parts.Length == 2 && parts[1].TrimStart('*') == info.AssetName) expected = parts[0].ToLowerInvariant();
                 }
             }
-            if (expected == null) return "The release is missing its checksum file, so Pulse won't install it automatically.";
+            if (expected == null) return L.T("The release is missing its checksum file, so Pulse won't install it automatically.");
 
             using (var resp = await http.GetAsync(info.AssetUrl, HttpCompletionOption.ResponseHeadersRead))
             {
@@ -138,7 +138,7 @@ public static class Updater
             if (actual != expected)
             {
                 File.Delete(tmp);
-                return "The download didn't match its checksum, so it was thrown away. Try again later.";
+                return L.T("The download didn't match its checksum, so it was thrown away. Try again later.");
             }
 
             if (!OperatingSystem.IsWindows()) File.SetUnixFileMode(tmp, (UnixFileMode)0b111_101_101);
@@ -153,7 +153,7 @@ public static class Updater
         catch (Exception ex)
         {
             try { if (File.Exists(tmp)) File.Delete(tmp); } catch { }
-            return "Update failed: " + ex.Message;
+            return L.T("Update failed:") + " " + ex.Message;
         }
     }
 

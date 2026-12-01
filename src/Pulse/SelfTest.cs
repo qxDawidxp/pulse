@@ -93,6 +93,16 @@ internal static class SelfTest
                 var d = plat.Details(mine, s);
                 Check("details", d.Sections.Count >= 2, string.Join(" | ", d.Sections.Select(x => $"{x.Header}:{x.Lines.Count}")));
             }
+            // how many processes get a real explanation instead of the "unknown" fallback
+            var unknown = new SortedSet<string>(StringComparer.OrdinalIgnoreCase);
+            int explained = 0;
+            foreach (var p in s.Procs)
+            {
+                var d = plat.Details(p, s);
+                if (d.Safety == L.T("Unknown. End it only if you know what it is.")) unknown.Add(p.Exe);
+                else explained++;
+            }
+            sb.AppendLine($"INFO  process notes: {explained} of {s.Procs.Count} explained; unknown: {(unknown.Count == 0 ? "none" : string.Join(", ", unknown))}");
 
             var drives = plat.Drives();
             Check("drives", drives.Count > 0, string.Join(", ", drives.Select(d => $"{d.Title} {d.Detail}")));

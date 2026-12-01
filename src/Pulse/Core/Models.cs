@@ -71,9 +71,9 @@ public sealed class AppGroup
     public bool IsSystem { get; set; }
     public Bitmap? Icon { get; set; }
 
-    public string CpuText => $"{Cpu:0}% CPU";
+    public string CpuText => L.F($"{Cpu:0}% CPU");
     public string MemText => Fmt.Bytes(Mem);
-    public string GpuText => Gpu >= 1 ? $"{Gpu:0}% GPU" : "";
+    public string GpuText => Gpu >= 1 ? L.F($"{Gpu:0}% GPU") : "";
     public double Score => Mem / Fmt.GB * 10 + Cpu + Gpu;
 
     public static List<AppGroup> Build(Snapshot s)
@@ -158,8 +158,8 @@ public sealed class ProcRow : Notifier
     {
         Pids = g.Pids; Exe = g.Exe; Path = g.Path; IsSystem = g.IsSystem;
         Name = g.Display;
-        Sub = g.Pids.Count > 1 ? $"{g.Pids.Count} processes" : "";
-        Kind = g.IsSystem ? "System" : "App";
+        Sub = g.Pids.Count > 1 ? Plural(g.Pids.Count) : "";
+        Kind = g.IsSystem ? L.T("System") : L.T("App");
         Cpu = g.Cpu; Mem = g.Mem; Gpu = g.Gpu; Vram = g.Vram; Disk = g.Io; Faults = g.Faults;
     }
 
@@ -168,9 +168,11 @@ public sealed class ProcRow : Notifier
         Pids = new List<int> { p.Pid }; Exe = p.Exe; Path = p.Path; IsSystem = p.IsSystem;
         Name = p.Display;
         Sub = $"PID {p.Pid}";
-        Kind = p.IsSystem ? "System" : "App";
+        Kind = p.IsSystem ? L.T("System") : L.T("App");
         Cpu = p.Cpu; Mem = p.PrivateWs; Gpu = p.Gpu; Vram = p.Vram; Disk = p.IoBytes; Faults = p.HardFaults;
     }
+
+    static string Plural(int n) => L.F($"{n} processes");
 
     public double SortValue(string key) => key switch
     {
@@ -188,7 +190,7 @@ public sealed class BoostItem : Notifier
 
     long _mem; double _cpu; int _count;
     public long Mem => _mem;
-    public string InfoText => $"{Fmt.Bytes(_mem)}   ·   {_cpu:0}% CPU" + (_count > 1 ? $"   ·   {_count} processes" : "");
+    public string InfoText => $"{Fmt.Bytes(_mem)}   ·   " + L.F($"{_cpu:0}% CPU") + (_count > 1 ? "   ·   " + L.F($"{_count} processes") : "");
 
     public void Set(AppGroup g)
     {
@@ -221,10 +223,10 @@ public sealed class Finding
     };
     public string SeverityLabel => Severity switch
     {
-        Sev.Critical => "PROBLEM",
-        Sev.Warning => "CHECK",
-        Sev.Info => "INFO",
-        _ => "OK",
+        Sev.Critical => L.T("PROBLEM"),
+        Sev.Warning => L.T("CHECK"),
+        Sev.Info => L.T("INFO"),
+        _ => L.T("OK"),
     };
     public bool HasAction => ActionKey != null;
 }
@@ -269,6 +271,8 @@ public sealed class Settings
     public double? OverlayX { get; set; }
     public double? OverlayY { get; set; }
     public int RefreshMs { get; set; } = 1000;
+    /// <summary>"auto" (system language), "en", "pl", "es" or "fr".</summary>
+    public string Language { get; set; } = "auto";
     public bool CloseToTray { get; set; }
     public bool AutoUpdate { get; set; } = true;
     public string? SkippedVersion { get; set; }
