@@ -13,6 +13,7 @@ internal static class Program
         Args = args;
         Updater.CleanupOldVersion();
         if (args.Contains("--selftest")) return SelfTest.Run(args);
+        if (args.Contains("--update-test")) return SelfTest.UpdateTest();
         NativeLibs.Setup();
         try
         {

@@ -9,6 +9,23 @@ namespace Pulse;
 /// </summary>
 internal static class SelfTest
 {
+    /// <summary>Pulse --update-test --out file: checks GitHub and installs a newer release without any window.</summary>
+    public static int UpdateTest()
+    {
+        var sb = new StringBuilder($"current {Updater.Current}, exe {Environment.ProcessPath}\n");
+        var (info, err) = Updater.CheckAsync().GetAwaiter().GetResult();
+        sb.AppendLine(err != null ? $"check error: {err}" : info == null ? "up to date" : $"found {info.Version}: asset={info.AssetName} sums={(info.SumsUrl != null)}");
+        int code = 0;
+        if (info != null)
+        {
+            var e = Updater.InstallAsync(info, new Progress<double>()).GetAwaiter().GetResult();
+            sb.AppendLine(e == null ? "installed OK (new version started)" : "install error: " + e);
+            code = e == null ? 0 : 1;
+        }
+        if (Program.Arg("--out") is { } outFile) File.WriteAllText(outFile, sb.ToString());
+        return code;
+    }
+
     public static int Run(string[] args)
     {
         var sb = new StringBuilder();
