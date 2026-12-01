@@ -259,6 +259,7 @@
                         <TextBlock x:Name="VerdictTitle" FontSize="19" FontWeight="SemiBold" TextWrapping="Wrap" Text="Collecting data…"/>
                         <TextBlock x:Name="VerdictText" Classes="sub" TextWrapping="Wrap" Margin="0,4,0,0"/>
                         <TextBlock x:Name="GameLine" Margin="0,8,0,0" TextWrapping="Wrap"/>
+                        <TextBlock x:Name="CommunityLine" Margin="0,6,0,0" TextWrapping="Wrap" Foreground="{StaticResource Accent}" IsVisible="False"/>
                     </StackPanel>
                 </Border>
                 <ScrollViewer x:Name="FindingsScroll">
@@ -631,6 +632,22 @@
                                     <TextBlock Text="Ping server"/>
                                     <TextBlock Classes="sub" FontSize="13" Text="Used for the ping card and Lag Doctor's internet check."/>
                                 </StackPanel>
+                            </DockPanel>
+                        </StackPanel>
+                    </Border>
+                    <Border Classes="card">
+                        <StackPanel Spacing="10">
+                            <TextBlock Text="COMMUNITY STATS (ANONYMOUS, OPTIONAL)" Classes="cardtitle" Margin="0"/>
+                            <CheckBox x:Name="CommunityCheck" Content="Share anonymous game performance to help other players" IsCheckedChanged="Community_Changed"/>
+                            <TextBlock Classes="sub" FontSize="13" TextWrapping="Wrap" LineHeight="19"
+                                       Text="When you finish playing a game (3+ minutes), Pulse sends one short summary: your system, CPU, GPU and RAM model, the game, how long you played, average CPU/GPU use, peak RAM, swapping, ping, and what held it back. No name, no account, no IP address is stored. In return, Lag Doctor shows how the game runs on PCs like yours. Results only appear once at least 3 different PCs have reported a game."/>
+                            <TextBlock Text="WHAT A REPORT LOOKS LIKE" Classes="cardtitle" Margin="0,4,0,0"/>
+                            <Border Background="#1A1816" CornerRadius="8" Padding="12,10">
+                                <SelectableTextBlock x:Name="CommunityPreview" FontFamily="Cascadia Mono, Consolas, DejaVu Sans Mono, monospace" FontSize="12" TextWrapping="Wrap" LineHeight="18"/>
+                            </Border>
+                            <DockPanel>
+                                <Button DockPanel.Dock="Right" Content="Delete my data" Click="CommunityDelete_Click"/>
+                                <TextBlock x:Name="CommunityStatus" Classes="sub" VerticalAlignment="Center" TextWrapping="Wrap"/>
                             </DockPanel>
                         </StackPanel>
                     </Border>

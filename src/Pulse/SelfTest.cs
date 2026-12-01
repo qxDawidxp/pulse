@@ -9,6 +9,34 @@ namespace Pulse;
 /// </summary>
 internal static class SelfTest
 {
+    /// <summary>Pulse --community-test --out file: sends a throwaway report to the community server, reads stats, deletes it.</summary>
+    public static int CommunityTest()
+    {
+        var sb = new StringBuilder();
+        var plat = IPlatform.Create();
+        plat.Sample();
+        Thread.Sleep(1000);
+        var s = plat.Sample();
+        var hw = plat.Hardware(s);
+        sb.AppendLine($"hardware: {hw}");
+        string id = "ffffffff-0000-4000-8000-" + Guid.NewGuid().ToString("N")[..12];
+        var r = new SessionReport
+        {
+            InstallId = id, Os = hw.Os, Cpu = hw.Cpu, Gpu = hw.Gpu, RamGb = hw.RamGb, VramGb = hw.VramGb,
+            Game = "PulseSelfTest.exe", GameName = "Pulse self-test", Minutes = 5, CpuAvg = 10, GpuAvg = 20, RamPeak = 70,
+            Verdict = "smooth", AppVersion = Updater.Current.ToString(),
+        };
+        sb.AppendLine("preview:\n" + r.Preview());
+        bool sent = Community.SendAsync(r).GetAwaiter().GetResult();
+        sb.AppendLine($"sent: {sent}");
+        var stats = Community.StatsAsync(r.Game, hw.Gpu, hw.RamGb).GetAwaiter().GetResult();
+        sb.AppendLine($"stats reachable: {stats != null} (1 PC is below the privacy threshold, so groups should be empty: {stats?.Everyone == null})");
+        var deleted = Community.DeleteAsync(id).GetAwaiter().GetResult();
+        sb.AppendLine($"deleted: {deleted}");
+        if (Program.Arg("--out") is { } outFile) File.WriteAllText(outFile, sb.ToString());
+        return sent && stats != null && deleted == 1 ? 0 : 1;
+    }
+
     /// <summary>Pulse --update-test --out file: checks GitHub and installs a newer release without any window.</summary>
     public static int UpdateTest()
     {

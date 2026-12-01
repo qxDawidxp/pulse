@@ -1,0 +1,12 @@
+{
+  "name": "pulse-community",
+  "private": true,
+  "description": "Anonymous opt-in game performance stats for Pulse (Cloudflare Worker + D1)",
+  "scripts": {
+    "deploy": "wrangler deploy",
+    "schema": "wrangler d1 execute pulse-community --remote --file=schema.sql"
+  },
+  "devDependencies": {
+    "wrangler": "^4"
+  }
+}

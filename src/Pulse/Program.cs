@@ -14,6 +14,7 @@ internal static class Program
         Updater.CleanupOldVersion();
         if (args.Contains("--selftest")) return SelfTest.Run(args);
         if (args.Contains("--update-test")) return SelfTest.UpdateTest();
+        if (args.Contains("--community-test")) return SelfTest.CommunityTest();
         NativeLibs.Setup();
         try
         {

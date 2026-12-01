@@ -14,6 +14,7 @@ public interface IPlatform
     PingMonitor Ping { get; }
 
     Snapshot Sample();
+    HardwareInfo Hardware(Snapshot s);
     ProcDetail Details(ProcInfo p, Snapshot s);
     IReadOnlyCollection<string> Protected { get; }
     int ForegroundPid();

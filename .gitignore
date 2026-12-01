@@ -5,3 +5,5 @@ dist/
 publish/
 .vs/
 *.user
+node_modules/
+.wrangler/

@@ -192,6 +192,30 @@ internal sealed unsafe class WinPlatform : IPlatform
         return s;
     }
 
+    HardwareInfo? _hw;
+
+    public HardwareInfo Hardware(Snapshot s)
+    {
+        if (_hw != null) return _hw;
+        string os = "Windows", cpu = "", gpu = s.GpuName;
+        try
+        {
+            using var cv = Registry.LocalMachine.OpenSubKey(@"SOFTWARE\Microsoft\Windows NT\CurrentVersion");
+            int build = int.TryParse(cv?.GetValue("CurrentBuildNumber") as string, out var b) ? b : 0;
+            os = (build >= 22000 ? "Windows 11" : "Windows 10") + (cv?.GetValue("DisplayVersion") is string dv ? " " + dv : "");
+            using var p = Registry.LocalMachine.OpenSubKey(@"HARDWARE\DESCRIPTION\System\CentralProcessor\0");
+            cpu = (p?.GetValue("ProcessorNameString") as string ?? "").Trim();
+            if (gpu.Length == 0)
+            {
+                using var cls = Registry.LocalMachine.OpenSubKey(@"SYSTEM\CurrentControlSet\Control\Class\{4d36e968-e325-11ce-bfc1-08002be10318}\0000");
+                gpu = cls?.GetValue("DriverDesc") as string ?? "";
+            }
+        }
+        catch { }
+        int vram = (int)Math.Round(s.VramTotal / Fmt.GB);
+        return _hw = new HardwareInfo(os, cpu, gpu, (int)Math.Round(s.RamTotal / Fmt.GB), vram);
+    }
+
     static bool TryPid(ReadOnlySpan<char> instance, out int pid)
     {
         pid = 0;

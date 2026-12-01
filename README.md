@@ -48,9 +48,19 @@ Pulse is compiled to native code. It typically uses **~70 MB of RAM and about 0.
 
 ## Privacy
 
-Pulse sends nothing about you anywhere. Its only network traffic is:
+By default, Pulse sends nothing about you anywhere. Its only network traffic is:
 - a ping to `1.1.1.1` (configurable) for the ping meter
 - a check of this repository's latest release on GitHub for updates (can be turned off)
+
+**Community stats are optional.** Pulse asks once. If you say yes, then after each game session of 3+ minutes it sends one anonymous summary:
+- your OS, CPU, GPU and RAM model
+- the game and how long you played
+- average CPU and GPU use, peak RAM, swapping and ping
+- what held the game back
+
+That's all. There's no name, no account, and IP addresses are never stored. A random install number lets one PC be counted once per game per day, and lets **Delete my data** in Settings remove everything it sent.
+
+Stats are only shown for groups of at least 3 different PCs. Settings shows exactly what a report looks like, and the server code is in [`server/`](server/), a small Cloudflare Worker with a D1 database.
 
 ## Build it yourself
 

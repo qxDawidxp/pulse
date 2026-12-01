@@ -42,6 +42,7 @@ public partial class MainWindow
         GameLine.Text = _game == null
             ? "No game detected. Start your game, or pick it from the Game list above."
             : $"{_game.Display} right now:  CPU {_game.Cpu:0}%  ·  RAM {Fmt.Bytes(_game.Mem)}  ·  GPU {_game.Gpu:0}%  ·  VRAM {Fmt.Bytes(_game.Vram)}  ·  swapping {_game.Faults:0}/s";
+        UpdateCommunityLine();
     }
 
     static string Plural(int n, string word) => n == 0 ? $"No {word}s" : n == 1 ? $"1 {word}" : $"{n} {word}s";
@@ -575,6 +576,7 @@ public partial class MainWindow
         AboutText.Text = $"Pulse {Updater.Current} · {_plat.Name} · {(Environment.Is64BitProcess ? "64-bit" : "32-bit")}\n" +
                          $"Pulse itself is using {Fmt.Bytes(Environment.WorkingSet)} of RAM.\n" +
                          $"Settings are stored in {Log.Dir}";
+        RefreshCommunitySettings();
         if (string.IsNullOrEmpty(UpdateStatus.Text))
             UpdateStatus.Text = _settings.LastUpdateCheck > DateTime.MinValue ? $"Last checked {_settings.LastUpdateCheck:g}." : "Not checked yet.";
     }

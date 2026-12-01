@@ -273,6 +273,11 @@ public sealed class Settings
     public bool AutoUpdate { get; set; } = true;
     public string? SkippedVersion { get; set; }
     public DateTime LastUpdateCheck { get; set; }
+    /// <summary>null = not asked yet. Nothing is sent unless this is true.</summary>
+    public bool? CommunityConsent { get; set; }
+    /// <summary>Random number, not tied to the person or PC. Lets reports be counted once and deleted on request.</summary>
+    public string? InstallId { get; set; }
+    public List<SessionReport> PendingReports { get; set; } = new();
 
     static string FilePath => System.IO.Path.Combine(Log.Dir, "settings.json");
 
@@ -296,4 +301,5 @@ public sealed class Settings
 
 [JsonSourceGenerationOptions(WriteIndented = true)]
 [JsonSerializable(typeof(Settings))]
+[JsonSerializable(typeof(SessionReport))]
 internal partial class SettingsJson : JsonSerializerContext { }

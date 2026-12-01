@@ -55,6 +55,7 @@ public partial class MainWindow : Window
         {
             if (Program.Args.Contains("--minimized")) WindowState = WindowState.Minimized;
             _ = SelfShotAsync();
+            _ = CommunityStartupAsync();
             await LoopAsync();
         };
         Closing += (_, e) =>
@@ -67,6 +68,7 @@ public partial class MainWindow : Window
             }
             _cts.Cancel();
             _overlay?.Close();
+            SaveOpenSession();
             _settings.Save();
         };
     }
@@ -103,6 +105,7 @@ public partial class MainWindow : Window
         if (_hist.Count > 90) _hist.RemoveAt(0);
         _apps = AppGroup.Build(s);
         _game = PickGame();
+        FeedSession(s);
         _overlay?.Update(s);
         _tick++;
         if (_tick % 60 == 59) _ = RefreshPowerPlanAsync();

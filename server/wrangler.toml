@@ -1,0 +1,12 @@
+name = "pulse-community"
+main = "src/index.js"
+compatibility_date = "2026-11-01"
+
+# Request logging stays off: the Worker never records IP addresses.
+[observability]
+enabled = false
+
+[[d1_databases]]
+binding = "DB"
+database_name = "pulse-community"
+database_id = "3201e7bb-6d99-48b2-b966-f4e6001049ba"

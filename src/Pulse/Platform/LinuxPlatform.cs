@@ -292,6 +292,19 @@ internal sealed class LinuxPlatform : IPlatform
         return s;
     }
 
+    HardwareInfo? _hw;
+
+    public HardwareInfo Hardware(Snapshot s)
+    {
+        if (_hw != null) return _hw;
+        string os = "Linux", cpu = "";
+        foreach (var line in ReadLines("/etc/os-release"))
+            if (line.StartsWith("PRETTY_NAME=")) { os = line[12..].Trim('"'); break; }
+        foreach (var line in ReadLines("/proc/cpuinfo"))
+            if (line.StartsWith("model name")) { cpu = line[(line.IndexOf(':') + 1)..].Trim(); break; }
+        return _hw = new HardwareInfo(os, cpu, s.GpuName, (int)Math.Round(s.RamTotal / Fmt.GB), (int)Math.Round(s.VramTotal / Fmt.GB));
+    }
+
     static long Kb(string line)
     {
         var p = line.Split(' ', StringSplitOptions.RemoveEmptyEntries);
