@@ -228,7 +228,9 @@ public static class SpecChecks
             });
 
         foreach (var g in sp.Gpus)
-            if (g.DriverDate is { } dd && (DateTime.Now - dd).TotalDays > 240)
+            // only real vendor drivers: "Microsoft Basic Display Adapter" and VM adapters carry ancient inbox dates
+            if (g.DriverDate is { } dd && (DateTime.Now - dd).TotalDays > 240
+                && System.Text.RegularExpressions.Regex.IsMatch(g.Name, @"NVIDIA|GeForce|Quadro|RTX|AMD|Radeon|Intel", System.Text.RegularExpressions.RegexOptions.IgnoreCase))
             {
                 int months = (int)((DateTime.Now - dd).TotalDays / 30.4);
                 f.Add(new Finding

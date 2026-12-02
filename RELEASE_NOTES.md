@@ -5,3 +5,5 @@ Pulse 2.3: a My PC page, smarter Lag Doctor, and stopping apps from starting by 
 • Lag Doctor now also warns when RAM runs below its rated speed (XMP/EXPO off), when there's only one RAM stick, when a monitor runs below its best refresh rate, when the game is on a hard drive, and when the graphics driver is old.
 • Apps that keep coming back after a restart (like HyperX NGENUITY): Lag Doctor findings now have a "Starts automatically when you sign in" box. Untick it and the app stops starting by itself. Microsoft Store apps now show up in Startup apps too.
 • Ctrl+Shift+O opens the mini overlay from inside a game on Windows, even while Pulse is in the background.
+
+• 2.3.1: the old-driver warning no longer shows for the generic Microsoft display adapter or virtual machines.
