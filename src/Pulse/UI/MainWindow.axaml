@@ -41,6 +41,9 @@
                     <RadioButton x:Name="NavBoost" Classes="nav" GroupName="nav" Tag="Boost" IsCheckedChanged="Nav_Changed">
                         <StackPanel Orientation="Horizontal"><Path Classes="navicon" Fill="{Binding $parent[RadioButton].Foreground}" Data="M9,1 L3,9 H7.5 L6.5,15 L13,7 H8.5 Z"/><TextBlock Text="Game Boost"/></StackPanel>
                     </RadioButton>
+                    <RadioButton x:Name="NavMyPc" Classes="nav" GroupName="nav" Tag="MyPc" IsCheckedChanged="Nav_Changed">
+                        <StackPanel Orientation="Horizontal"><Path Classes="navicon" Stroke="{Binding $parent[RadioButton].Foreground}" Data="M2,3 H14 V11 H2 Z M5.5,14 H10.5 M8,11 V14"/><TextBlock Text="My PC"/></StackPanel>
+                    </RadioButton>
                     <RadioButton x:Name="NavStorage" Classes="nav" GroupName="nav" Tag="Storage" IsCheckedChanged="Nav_Changed">
                         <StackPanel Orientation="Horizontal"><Path Classes="navicon" Stroke="{Binding $parent[RadioButton].Foreground}" Data="M2,4 H14 V12 H2 Z M2,8 H14 M11,10 H12"/><TextBlock Text="Storage"/></StackPanel>
                     </RadioButton>
@@ -277,6 +280,10 @@
                                                 <TextBlock Text="{Binding Title}" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center" TextWrapping="Wrap"/>
                                             </StackPanel>
                                             <TextBlock Text="{Binding Detail}" Classes="sub" TextWrapping="Wrap" Margin="0,6,0,0" LineHeight="20"/>
+                                            <CheckBox IsVisible="{Binding HasStartup}" IsChecked="{Binding Startup.Enabled, Mode=OneWay, FallbackValue=False}"
+                                                      IsEnabled="{Binding Startup.CanChange, FallbackValue=False}" Tag="{Binding}" Click="FindingStartup_Click" Margin="0,8,0,0"
+                                                      Content="{ui:Tr 'Starts automatically when you sign in'}"
+                                                      ToolTip.Tip="{ui:Tr 'Untick to stop it starting by itself. It stays installed and you can still open it yourself.'}"/>
                                         </StackPanel>
                                         <Button Grid.Column="2" Content="{Binding ActionLabel}" IsVisible="{Binding HasAction}" Tag="{Binding}"
                                                 Click="FindingAction_Click" VerticalAlignment="Center" Margin="0,0,16,0"/>
@@ -604,6 +611,23 @@
                 </Border>
             </DockPanel>
 
+            <!-- My PC -->
+            <ScrollViewer x:Name="PageMyPc" IsVisible="False">
+                <StackPanel Margin="20,18,20,16" Spacing="12" MaxWidth="1000" HorizontalAlignment="Left">
+                    <DockPanel LastChildFill="False">
+                        <StackPanel>
+                            <TextBlock Classes="title" Text="My PC"/>
+                            <TextBlock Classes="sub" Margin="0,4,0,0" TextWrapping="Wrap" Text="Your hardware at a glance, plus the settings gamers usually change."/>
+                        </StackPanel>
+                        <Button DockPanel.Dock="Right" Classes="accent" Content="Copy specs" Click="CopySpecs_Click" VerticalAlignment="Center" Margin="8,0,0,0"
+                                ToolTip.Tip="Copies your specs as text to paste into Discord, a forum or a support ticket"/>
+                        <Button DockPanel.Dock="Right" Content="Refresh" Click="SpecsRefresh_Click" VerticalAlignment="Center"/>
+                    </DockPanel>
+                    <TextBlock x:Name="MyPcStatus" Classes="sub" TextWrapping="Wrap"/>
+                    <StackPanel x:Name="MyPcPanel" Spacing="12"/>
+                </StackPanel>
+            </ScrollViewer>
+
             <!-- Settings -->
             <ScrollViewer x:Name="PageSettings" IsVisible="False">
                 <StackPanel Margin="20,18,20,16" Spacing="12" MaxWidth="760" HorizontalAlignment="Left">
@@ -671,7 +695,7 @@
                     <Border Classes="card">
                         <StackPanel Spacing="8">
                             <TextBlock Text="KEYBOARD SHORTCUTS" Classes="cardtitle" Margin="0"/>
-                            <TextBlock Classes="sub" LineHeight="21" Text="Ctrl+1 … Ctrl+7  switch pages&#10;Ctrl+F  search processes&#10;Delete  end the selected app&#10;Esc  close the detail panel&#10;Ctrl+O  mini overlay&#10;F5  re-scan (Lag Doctor) / refresh"/>
+                            <TextBlock Classes="sub" LineHeight="21" Text="Ctrl+1 … Ctrl+8  switch pages&#10;Ctrl+F  search processes&#10;Delete  end the selected app&#10;Esc  close the detail panel&#10;Ctrl+O  mini overlay&#10;Ctrl+Shift+O  mini overlay from inside a game (Windows)&#10;F5  re-scan (Lag Doctor) / refresh"/>
                         </StackPanel>
                     </Border>
                     <Border Classes="card">

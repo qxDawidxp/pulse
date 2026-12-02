@@ -11,7 +11,7 @@ using Microsoft.Win32;
 
 namespace Pulse;
 
-internal sealed unsafe class WinPlatform : IPlatform
+internal sealed unsafe partial class WinPlatform : IPlatform
 {
     public string Name => "Windows";
     public bool IsAdmin { get; } = new WindowsPrincipal(WindowsIdentity.GetCurrent()).IsInRole(WindowsBuiltInRole.Administrator);
@@ -474,7 +474,8 @@ internal sealed unsafe class WinPlatform : IPlatform
         AddReg(list, Registry.LocalMachine, "HKLM", Run32Key, "Run32", L.T("All users (32-bit)"), IsAdmin);
         AddFolder(list, Environment.GetFolderPath(Environment.SpecialFolder.Startup), Registry.CurrentUser, "HKCU", L.T("Startup folder · you"), true);
         AddFolder(list, Environment.GetFolderPath(Environment.SpecialFolder.CommonStartup), Registry.LocalMachine, "HKLM", L.T("Startup folder · all users"), IsAdmin);
-        foreach (var it in list) it.Icon = Icon(ExePath(it.Command), "");
+        AddAppx(list);
+        foreach (var it in list) it.Icon = it.Key.StartsWith("Appx|") ? null : Icon(ExePath(it.Command), "");
         return list.OrderBy(i => i.Name, StringComparer.OrdinalIgnoreCase).ToList();
     }
 
@@ -487,9 +488,10 @@ internal sealed unsafe class WinPlatform : IPlatform
             foreach (var name in k.GetValueNames())
             {
                 if (string.IsNullOrEmpty(name)) continue;
+                string cmd = k.GetValue(name)?.ToString() ?? "";
                 list.Add(new StartupItem
                 {
-                    Name = name, Command = k.GetValue(name)?.ToString() ?? "", Where = where,
+                    Name = name, Command = cmd, Where = where, Match = ExePath(cmd) ?? "",
                     Key = $"{hiveName}|{sub}|{name}", CanChange = canChange, Enabled = IsEnabled(hive, sub, name),
                 });
             }
@@ -508,12 +510,58 @@ internal sealed unsafe class WinPlatform : IPlatform
                 if (fn.Equals("desktop.ini", StringComparison.OrdinalIgnoreCase)) continue;
                 list.Add(new StartupItem
                 {
-                    Name = Path.GetFileNameWithoutExtension(file), Command = file, Where = where,
+                    Name = Path.GetFileNameWithoutExtension(file), Command = file, Where = where, Match = ShortcutTarget(file),
                     Key = $"{hiveName}|StartupFolder|{fn}", CanChange = canChange, Enabled = IsEnabled(hive, "StartupFolder", fn),
                 });
             }
         }
         catch { }
+    }
+
+    const string AppxTasks = @"Software\Classes\Local Settings\Software\Microsoft\Windows\CurrentVersion\AppModel\SystemAppData";
+
+    /// <summary>Microsoft Store apps start through "startup tasks" (State: 0/1 off, 2 on, 3/4 set by policy).</summary>
+    static void AddAppx(List<StartupItem> list)
+    {
+        try
+        {
+            using var root = Registry.CurrentUser.OpenSubKey(AppxTasks);
+            if (root == null) return;
+            foreach (var pfn in root.GetSubKeyNames())
+            {
+                using var pk = root.OpenSubKey(pfn);
+                if (pk == null) continue;
+                foreach (var task in pk.GetSubKeyNames())
+                {
+                    using var tk = pk.OpenSubKey(task);
+                    if (tk?.GetValue("State") is not int state) continue;
+                    int us = pfn.LastIndexOf('_');
+                    string pkg = us > 0 ? pfn[..us] : pfn, pub = us > 0 ? pfn[(us + 1)..] : "";
+                    string name = pkg.Contains('.') ? pkg[(pkg.IndexOf('.') + 1)..] : pkg;
+                    list.Add(new StartupItem
+                    {
+                        Name = name, Command = L.F($"Microsoft Store app · {pfn}"), Where = L.T("Store app · you"),
+                        Key = $"Appx|{pfn}|{task}", Match = $"appx:{pkg}|{pub}",
+                        CanChange = state is 0 or 1 or 2, Enabled = state is 2 or 4,
+                    });
+                }
+            }
+        }
+        catch { }
+    }
+
+    /// <summary>Best-effort target of a .lnk file (the first absolute .exe path stored in it).</summary>
+    static string ShortcutTarget(string file)
+    {
+        try
+        {
+            if (!file.EndsWith(".lnk", StringComparison.OrdinalIgnoreCase)) return file;
+            var bytes = File.ReadAllBytes(file);
+            var text = System.Text.Encoding.Unicode.GetString(bytes) + "\0" + System.Text.Encoding.Latin1.GetString(bytes);
+            var m = Regex.Match(text, @"[A-Za-z]:\\[^\0<>""|?*]+?\.exe", RegexOptions.IgnoreCase);
+            return m.Success ? m.Value : file;
+        }
+        catch { return file; }
     }
 
     static bool IsEnabled(RegistryKey hive, string sub, string name)
@@ -530,6 +578,19 @@ internal sealed unsafe class WinPlatform : IPlatform
     public string? SetStartup(StartupItem it, bool enable)
     {
         var parts = it.Key.Split('|', 3);
+        if (parts[0] == "Appx")
+        {
+            try
+            {
+                using var tk = Registry.CurrentUser.OpenSubKey($@"{AppxTasks}\{parts[1]}\{parts[2]}", true);
+                if (tk == null) return L.T("Pulse can't change this one.");
+                tk.SetValue("State", enable ? 2 : 1, RegistryValueKind.DWord);   // 1 = turned off by you; the app can't turn it back on
+                tk.SetValue("UserEnabledStartupOnce", 1, RegistryValueKind.DWord);
+                it.Enabled = enable;
+                return null;
+            }
+            catch (Exception ex) { return ex.Message; }
+        }
         var hive = parts[0] == "HKLM" ? Registry.LocalMachine : Registry.CurrentUser;
         try
         {

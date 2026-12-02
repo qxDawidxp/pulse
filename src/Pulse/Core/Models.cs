@@ -213,6 +213,8 @@ public sealed class Finding
     public string? ActionLabel { get; init; }
     public string? ActionKey { get; init; }
     public AppGroup? Target { get; init; }
+    public StartupItem? Startup { get; set; }
+    public bool HasStartup => Startup != null;
 
     public IBrush SeverityBrush => Severity switch
     {

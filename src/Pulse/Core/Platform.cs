@@ -15,6 +15,8 @@ public interface IPlatform
 
     Snapshot Sample();
     HardwareInfo Hardware(Snapshot s);
+    PcSpecs Specs(Snapshot s);
+    string? SetTweak(Tweak t, bool on);
     ProcDetail Details(ProcInfo p, Snapshot s);
     IReadOnlyCollection<string> Protected { get; }
     int ForegroundPid();
@@ -152,10 +154,30 @@ public sealed class StartupItem : Notifier
     public string Where { get; init; } = "";
     public string Key { get; init; } = "";      // platform-specific locator
     public string Extra { get; init; } = "";
+    public string Match { get; init; } = "";    // exe path/name it starts, or "appx:Name|PublisherId" for Store apps
     public bool CanChange { get; init; }
     public Bitmap? Icon { get; set; }
     bool _enabled;
     public bool Enabled { get => _enabled; set { _enabled = value; N(nameof(Enabled)); } }
+
+    /// <summary>True if this entry is what starts <paramref name="a"/> (same exe, same install folder, or same Store package).</summary>
+    public bool Launches(AppGroup a)
+    {
+        if (Match.Length == 0) return false;
+        if (Match.StartsWith("appx:"))
+        {
+            var p = Match[5..].Split('|');
+            return a.Path != null && p.Length == 2
+                && a.Path.Contains(@"\WindowsApps\" + p[0] + "_", StringComparison.OrdinalIgnoreCase)
+                && a.Path.Contains("__" + p[1], StringComparison.OrdinalIgnoreCase);
+        }
+        string file = System.IO.Path.GetFileName(Match);
+        if (file.Equals(a.Exe, StringComparison.OrdinalIgnoreCase) || System.IO.Path.GetFileNameWithoutExtension(file).Equals(a.Exe, StringComparison.OrdinalIgnoreCase)) return true;
+        if (a.Path == null || !System.IO.Path.IsPathRooted(Match)) return false;
+        string? d1 = System.IO.Path.GetDirectoryName(Match), d2 = System.IO.Path.GetDirectoryName(a.Path);
+        return d1 != null && d2 != null && d1.Length > 3 && d1.Equals(d2, StringComparison.OrdinalIgnoreCase)
+               && !d1.Equals(Environment.SystemDirectory, StringComparison.OrdinalIgnoreCase) && d1 != "/usr/bin" && d1 != "/bin";
+    }
 }
 
 public sealed class InstalledApp : Notifier

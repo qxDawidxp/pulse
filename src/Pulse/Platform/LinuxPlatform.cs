@@ -8,7 +8,7 @@ using Avalonia.Media.Imaging;
 
 namespace Pulse;
 
-internal sealed class LinuxPlatform : IPlatform
+internal sealed partial class LinuxPlatform : IPlatform
 {
     [DllImport("libc")] static extern uint geteuid();
 
@@ -694,6 +694,7 @@ internal sealed class LinuxPlatform : IPlatform
                 {
                     Name = kv.GetValueOrDefault("Name", Path.GetFileNameWithoutExtension(file)),
                     Command = kv.GetValueOrDefault("Exec", ""),
+                    Match = kv.GetValueOrDefault("Exec", "").Split(' ', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault(t => !t.Contains("=") && t != "env") ?? "",
                     Where = user ? L.T("Just you") : L.T("All users"),
                     Key = file,
                     Extra = name,

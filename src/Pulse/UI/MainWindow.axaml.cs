@@ -59,6 +59,8 @@ public partial class MainWindow : Window
             if (Program.Arg("--open") == "Settings") NavSettings.IsChecked = true;
             _ = SelfShotAsync();
             _ = CommunityStartupAsync();
+            GlobalHotkey.Start(ToggleOverlay);
+            _ = Task.Delay(4000).ContinueWith(_ => LoadSpecsAsync(), TaskScheduler.FromCurrentSynchronizationContext());
             await LoopAsync();
         };
         Closing += (_, e) =>
@@ -70,6 +72,7 @@ public partial class MainWindow : Window
                 return;
             }
             _cts.Cancel();
+            GlobalHotkey.Stop();
             _overlay?.Close();
             SaveOpenSession();
             _settings.Save();
@@ -433,6 +436,7 @@ public partial class MainWindow : Window
         PageProcesses.IsVisible = page == "Processes";
         PageDoctor.IsVisible = page == "Doctor";
         PageBoost.IsVisible = page == "Boost";
+        PageMyPc.IsVisible = page == "MyPc";
         PageStorage.IsVisible = page == "Storage";
         PageStartup.IsVisible = page == "Startup";
         PageSettings.IsVisible = page == "Settings";
@@ -442,6 +446,7 @@ public partial class MainWindow : Window
             case "Processes": UpdateProcesses(); break;
             case "Doctor": UpdateDoctor(); break;
             case "Boost": UpdateBoost(true); await ShowPowerPlansAsync(); break;
+            case "MyPc": await ShowMyPcAsync(false); break;
             case "Storage": ShowStorage(); break;
             case "Startup": await LoadStartupAsync(); break;
             case "Settings": RefreshSettingsPage(); break;
@@ -454,8 +459,8 @@ public partial class MainWindow : Window
     {
         base.OnKeyDown(e);
         bool ctrl = e.KeyModifiers.HasFlag(KeyModifiers.Control) || e.KeyModifiers.HasFlag(KeyModifiers.Meta);
-        RadioButton[] nav = { NavOverview, NavProcesses, NavDoctor, NavBoost, NavStorage, NavStartup, NavSettings };
-        if (ctrl && e.Key >= Key.D1 && e.Key <= Key.D7) { nav[e.Key - Key.D1].IsChecked = true; e.Handled = true; }
+        RadioButton[] nav = { NavOverview, NavProcesses, NavDoctor, NavBoost, NavMyPc, NavStorage, NavStartup, NavSettings };
+        if (ctrl && e.Key >= Key.D1 && e.Key <= Key.D8) { nav[e.Key - Key.D1].IsChecked = true; e.Handled = true; }
         else if (ctrl && e.Key == Key.F) { NavProcesses.IsChecked = true; SearchBox.Focus(); e.Handled = true; }
         else if (ctrl && e.Key == Key.O) { ToggleOverlay(); e.Handled = true; }
         else if (e.Key == Key.Delete && _page == "Processes" && Selected != null && !(SearchBox.IsFocused)) { _ = EndSelected(false); e.Handled = true; }
@@ -465,6 +470,7 @@ public partial class MainWindow : Window
             if (_page == "Doctor") UpdateDoctor();
             else if (_page == "Startup") _ = LoadStartupAsync();
             else if (_page == "Boost") UpdateBoost(true);
+            else if (_page == "MyPc") _ = ShowMyPcAsync(true);
             e.Handled = true;
         }
     }
@@ -562,7 +568,7 @@ public partial class MainWindow : Window
         await Task.Delay(1500);
         RadioButton? rb = page switch
         {
-            "Processes" => NavProcesses, "Doctor" => NavDoctor, "Boost" => NavBoost, "Storage" => NavStorage,
+            "Processes" => NavProcesses, "Doctor" => NavDoctor, "Boost" => NavBoost, "Storage" => NavStorage, "MyPc" => NavMyPc,
             "Startup" => NavStartup, "Settings" => NavSettings, _ => NavOverview,
         };
         rb.IsChecked = true;

@@ -104,6 +104,19 @@ internal static class SelfTest
             }
             sb.AppendLine($"INFO  process notes: {explained} of {s.Procs.Count} explained; unknown: {(unknown.Count == 0 ? "none" : string.Join(", ", unknown))}");
 
+            var sw2 = Stopwatch.StartNew();
+            var specs = plat.Specs(s);
+            Check("specs", specs.Cpu.Length > 0 && specs.Threads > 0,
+                $"{specs.Cores}C/{specs.Threads}T, {specs.Ram.Count} RAM sticks in {specs.RamSlots} slots, {specs.Gpus.Count} GPUs, {specs.Displays.Count} displays, {specs.Disks.Count} drives, {specs.Tweaks.Count} settings, took {sw2.ElapsedMilliseconds} ms");
+            sb.AppendLine("INFO  " + specs.Text(null).Replace("\n", "\nINFO  "));
+            foreach (var t in specs.Tweaks) sb.AppendLine($"INFO  setting {t.Id}: {(t.On ? "on" : "off")}{(t.Good ? "" : " (not recommended)")}");
+            var checks = new List<Finding>();
+            SpecChecks.Add(checks, specs, null);
+            foreach (var chk in checks) sb.AppendLine($"INFO  check: {chk.Title}");
+            var startEntries = plat.Startup();
+            sb.AppendLine($"INFO  startup entries: {startEntries.Count} ({startEntries.Count(i => i.Match.StartsWith("appx:"))} Store apps), " +
+                          $"matched to running apps: {string.Join(", ", apps.Where(a => !a.IsSystem && startEntries.Any(i => i.Launches(a))).Select(a => a.Display))}");
+
             var drives = plat.Drives();
             Check("drives", drives.Count > 0, string.Join(", ", drives.Select(d => $"{d.Title} {d.Detail}")));
             var installed = plat.InstalledApps();

@@ -40,7 +40,7 @@ public static class LagDoctor
 
     static bool Eq(string a, string b) => a.Equals(b, StringComparison.OrdinalIgnoreCase);
 
-    public static List<Finding> Analyze(IPlatform plat, IReadOnlyList<Snapshot> hist, AppGroup? game, List<AppGroup> apps, string? powerPlan)
+    public static List<Finding> Analyze(IPlatform plat, IReadOnlyList<Snapshot> hist, AppGroup? game, List<AppGroup> apps, string? powerPlan, PcSpecs? specs = null)
     {
         var f = new List<Finding>();
         if (hist.Count == 0) return f;
@@ -127,6 +127,7 @@ public static class LagDoctor
                 Detail = L.F($"That's CPU time {gname} can't use. Close it while playing if you don't need it."),
                 ActionLabel = L.T("Show processes"),
                 ActionKey = "processes",
+                Target = a,
             });
         }
 
@@ -165,6 +166,7 @@ public static class LagDoctor
                 Detail = L.T("Something besides the game is using the graphics card. Browsers playing video, wallpaper apps, overlays and recorders are common culprits."),
                 ActionLabel = L.T("Show processes"),
                 ActionKey = "processes",
+                Target = apps.FirstOrDefault(a => Eq(a.Exe, kv.Key)),
             });
 
         var nv = last.Nv;
@@ -190,6 +192,7 @@ public static class LagDoctor
                 Severity = Sev.Info,
                 Title = L.F($"{names} recording in the background"),
                 Detail = L.F($"Clip/replay recording keeps the video encoder busy and holds {Fmt.Bytes(rec.Sum(r => r.Mem))} of RAM. The impact is usually small, but turn it off if you don't use it, especially when RAM is tight."),
+                Target = rec.OrderByDescending(r => r.Mem).First(),
             });
         }
 
@@ -278,6 +281,7 @@ public static class LagDoctor
         if (powerPlan != null && powerPlan.Contains("saver", StringComparison.OrdinalIgnoreCase))
             f.Add(new Finding { Severity = Sev.Warning, Title = L.T("Power saving mode is on"), Detail = L.T("Your CPU speed is being limited to save power."), ActionLabel = L.T("Change power mode"), ActionKey = "boost" });
 
+        SpecChecks.Add(f, specs, game);
         return f.OrderBy(x => x.Severity).ToList();
     }
 

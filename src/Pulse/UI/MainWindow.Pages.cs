@@ -17,7 +17,8 @@ public partial class MainWindow
     void UpdateDoctor()
     {
         if (_last == null) return;
-        _findings = LagDoctor.Analyze(_plat, _hist, _game, _apps, _powerPlan);
+        _findings = LagDoctor.Analyze(_plat, _hist, _game, _apps, _powerPlan, _specs);
+        AttachStartup(_findings);
         var offset = FindingsScroll.Offset;
         FindingsList.ItemsSource = _findings;
         FindingsScroll.Offset = offset;
@@ -66,6 +67,8 @@ public partial class MainWindow
             case "boost": NavBoost.IsChecked = true; break;
             case "processes": NavProcesses.IsChecked = true; break;
             case "storage": NavStorage.IsChecked = true; break;
+            case "mypc": NavMyPc.IsChecked = true; break;
+            case "display": Shell.Start("ms-settings:display-advanced"); break;
             case "kill" when f.Target is { } t:
                 if (!await Dialog.Confirm(this, L.T("End app"), L.F($"End {t.Display}?") + "\n\n" + L.T("It frees the leaked memory right away. You can start it again afterwards (it may also restart by itself)."), L.T("End it"), danger: true)) return;
                 var (_, fail, err) = Shell.Kill(t.Pids);
