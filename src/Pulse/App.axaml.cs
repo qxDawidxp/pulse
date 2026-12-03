@@ -31,5 +31,6 @@ public partial class App : Application
     void Tray_Clicked(object? sender, EventArgs e) => Main?.ShowFromTray();
     void TrayShow_Click(object? sender, EventArgs e) => Main?.ShowFromTray();
     void TrayOverlay_Click(object? sender, EventArgs e) => Main?.ToggleOverlay();
+    void TrayClean_Click(object? sender, EventArgs e) => Main?.CleanMemoryNow(L.T("from the tray"));
     void TrayQuit_Click(object? sender, EventArgs e) => Main?.QuitApp();
 }

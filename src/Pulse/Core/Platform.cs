@@ -38,6 +38,11 @@ public interface IPlatform
     string? SetPowerPlan(PowerPlan p);
     string? AddPerformancePlan();
 
+    List<MemArea> MemoryAreas();
+    MemStats MemoryStats();
+    /// <summary>Frees memory from the chosen areas. Never trims the processes in <paramref name="skip"/> (the game). Returns a problem to show, or null.</summary>
+    string? CleanMemory(ICollection<string> areas, ISet<int> skip);
+
     List<DriveRow> Drives();
     HashSet<string> ScanExclusions(string root);
 
@@ -237,4 +242,25 @@ public sealed class DriveRow
     public double BarWidth => Math.Max(2, UsedPct / 100 * 230);
     public IBrush BarBrush => UsedPct >= 90 ? Palette.Red : UsedPct >= 80 ? Palette.Amber : Palette.Bone;
     public override string ToString() => Title;
+}
+
+/// <summary>One thing the RAM cleaner can empty.</summary>
+public sealed class MemArea
+{
+    public string Id { get; init; } = "";
+    public string Name { get; init; } = "";
+    public string Description { get; init; } = "";
+    public bool NeedsAdmin { get; init; }
+    public bool Default { get; init; }
+}
+
+public sealed class MemStats
+{
+    public long PhysTotal, PhysUsed;
+    /// <summary>Windows: committed memory vs. the commit limit (RAM + page file). Linux: swap.</summary>
+    public long CommitTotal, CommitUsed;
+    public long Cache;
+    /// <summary>-1 when it can't be read (Windows needs admin).</summary>
+    public long Standby = -1, Modified = -1;
+    public double PhysPercent => PhysTotal > 0 ? 100.0 * PhysUsed / PhysTotal : 0;
 }

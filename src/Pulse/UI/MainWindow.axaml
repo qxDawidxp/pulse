@@ -41,6 +41,9 @@
                     <RadioButton x:Name="NavBoost" Classes="nav" GroupName="nav" Tag="Boost" IsCheckedChanged="Nav_Changed">
                         <StackPanel Orientation="Horizontal"><Path Classes="navicon" Fill="{Binding $parent[RadioButton].Foreground}" Data="M9,1 L3,9 H7.5 L6.5,15 L13,7 H8.5 Z"/><TextBlock Text="Game Boost"/></StackPanel>
                     </RadioButton>
+                    <RadioButton x:Name="NavMemory" Classes="nav" GroupName="nav" Tag="Memory" IsCheckedChanged="Nav_Changed">
+                        <StackPanel Orientation="Horizontal"><Path Classes="navicon" Stroke="{Binding $parent[RadioButton].Foreground}" Data="M2,5 H14 V11 H2 Z M4,5 V3 M7,5 V3 M10,5 V3 M13,5 V3 M4,11 V13 M7,11 V13 M10,11 V13 M13,11 V13"/><TextBlock Text="RAM Cleaner"/></StackPanel>
+                    </RadioButton>
                     <RadioButton x:Name="NavMyPc" Classes="nav" GroupName="nav" Tag="MyPc" IsCheckedChanged="Nav_Changed">
                         <StackPanel Orientation="Horizontal"><Path Classes="navicon" Stroke="{Binding $parent[RadioButton].Foreground}" Data="M2,3 H14 V11 H2 Z M5.5,14 H10.5 M8,11 V14"/><TextBlock Text="My PC"/></StackPanel>
                     </RadioButton>
@@ -611,6 +614,15 @@
                 </Border>
             </DockPanel>
 
+            <!-- RAM Cleaner -->
+            <ScrollViewer x:Name="PageMemory" IsVisible="False">
+                <StackPanel Margin="20,18,20,16" Spacing="12" MaxWidth="1000" HorizontalAlignment="Left">
+                    <TextBlock Classes="title" Text="RAM Cleaner"/>
+                    <TextBlock Classes="sub" TextWrapping="Wrap" Text="Frees memory that Windows and your apps are holding on to but not using right now."/>
+                    <StackPanel x:Name="MemPanel" Spacing="12"/>
+                </StackPanel>
+            </ScrollViewer>
+
             <!-- My PC -->
             <ScrollViewer x:Name="PageMyPc" IsVisible="False">
                 <StackPanel Margin="20,18,20,16" Spacing="12" MaxWidth="1000" HorizontalAlignment="Left">
@@ -695,7 +707,7 @@
                     <Border Classes="card">
                         <StackPanel Spacing="8">
                             <TextBlock Text="KEYBOARD SHORTCUTS" Classes="cardtitle" Margin="0"/>
-                            <TextBlock Classes="sub" LineHeight="21" Text="Ctrl+1 … Ctrl+8  switch pages&#10;Ctrl+F  search processes&#10;Delete  end the selected app&#10;Esc  close the detail panel&#10;Ctrl+O  mini overlay&#10;Ctrl+Shift+O  mini overlay from inside a game (Windows)&#10;F5  re-scan (Lag Doctor) / refresh"/>
+                            <TextBlock Classes="sub" LineHeight="21" Text="Ctrl+1 … Ctrl+9  switch pages&#10;Ctrl+F  search processes&#10;Delete  end the selected app&#10;Esc  close the detail panel&#10;Ctrl+O  mini overlay&#10;Ctrl+Shift+O  mini overlay from inside a game (Windows)&#10;Ctrl+Shift+F1  clean memory from anywhere (Windows)&#10;F5  re-scan (Lag Doctor) / refresh"/>
                         </StackPanel>
                     </Border>
                     <Border Classes="card">

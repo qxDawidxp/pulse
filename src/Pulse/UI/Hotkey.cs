@@ -3,7 +3,7 @@ using System.Runtime.InteropServices;
 namespace Pulse.UI;
 
 /// <summary>
-/// System-wide Ctrl+Shift+O on Windows, so the overlay can be toggled from inside a game.
+/// System-wide hotkeys on Windows: Ctrl+Shift+O toggles the overlay and Ctrl+Shift+F1 cleans memory, from inside a game.
 /// Runs a tiny message loop on its own thread; costs nothing while idle.
 /// </summary>
 internal static unsafe class GlobalHotkey
@@ -20,7 +20,7 @@ internal static unsafe class GlobalHotkey
     static uint _thread;
     public static bool Active { get; private set; }
 
-    public static void Start(Action onPress)
+    public static void Start(Action overlay, Action clean)
     {
         if (!OperatingSystem.IsWindows() || _thread != 0) return;
         var t = new Thread(() =>
@@ -28,11 +28,15 @@ internal static unsafe class GlobalHotkey
             _thread = GetCurrentThreadId();
             // MOD_CONTROL | MOD_SHIFT | MOD_NOREPEAT, 'O'
             if (RegisterHotKey(IntPtr.Zero, 1, 0x0002 | 0x0004 | 0x4000, 0x4F) == 0) { _thread = 0; return; }
+            // MOD_CONTROL | MOD_SHIFT | MOD_NOREPEAT, F1 (fine if another app already owns it)
+            RegisterHotKey(IntPtr.Zero, 2, 0x0002 | 0x0004 | 0x4000, 0x70);
             Active = true;
             MSG m;
             while (GetMessageW(&m, IntPtr.Zero, 0, 0) > 0)
-                if (m.message == 0x0312) Avalonia.Threading.Dispatcher.UIThread.Post(onPress);   // WM_HOTKEY
+                if (m.message == 0x0312)   // WM_HOTKEY
+                    Avalonia.Threading.Dispatcher.UIThread.Post(m.wParam == 2 ? clean : overlay);
             UnregisterHotKey(IntPtr.Zero, 1);
+            UnregisterHotKey(IntPtr.Zero, 2);
             Active = false;
         }) { IsBackground = true, Name = "hotkey" };
         t.Start();

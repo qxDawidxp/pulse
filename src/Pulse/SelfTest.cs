@@ -117,6 +117,16 @@ internal static class SelfTest
             sb.AppendLine($"INFO  startup entries: {startEntries.Count} ({startEntries.Count(i => i.Match.StartsWith("appx:"))} Store apps), " +
                           $"matched to running apps: {string.Join(", ", apps.Where(a => !a.IsSystem && startEntries.Any(i => i.Launches(a))).Select(a => a.Display))}");
 
+            var mem = plat.MemoryStats();
+            Check("memory stats", mem.PhysTotal > 0 && mem.PhysUsed > 0,
+                $"used {Fmt.Bytes(mem.PhysUsed)} of {Fmt.Bytes(mem.PhysTotal)}, commit/swap {Fmt.Bytes(mem.CommitUsed)} of {Fmt.Bytes(mem.CommitTotal)}, cache {Fmt.Bytes(mem.Cache)}, standby {(mem.Standby < 0 ? "n/a" : Fmt.Bytes(mem.Standby))}, modified {(mem.Modified < 0 ? "n/a" : Fmt.Bytes(mem.Modified))}");
+            var memAreas = plat.MemoryAreas();
+            var sw3 = Stopwatch.StartNew();
+            var memErr = plat.CleanMemory(memAreas.Where(a => a.Default).Select(a => a.Id).ToList(), new HashSet<int>());
+            Thread.Sleep(400);
+            var mem2 = plat.MemoryStats();
+            sb.AppendLine($"INFO  memory clean ({string.Join(",", memAreas.Where(a => a.Default).Select(a => a.Id))}): freed {Fmt.Bytes(Math.Max(0, mem.PhysUsed - mem2.PhysUsed))} in {sw3.ElapsedMilliseconds} ms{(memErr != null ? ", note: " + memErr : "")}");
+
             var drives = plat.Drives();
             Check("drives", drives.Count > 0, string.Join(", ", drives.Select(d => $"{d.Title} {d.Detail}")));
             var installed = plat.InstalledApps();

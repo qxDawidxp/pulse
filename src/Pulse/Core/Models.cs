@@ -276,6 +276,13 @@ public sealed class Settings
     /// <summary>"auto" (system language), "en", "pl", "es" or "fr".</summary>
     public string Language { get; set; } = "auto";
     public bool CloseToTray { get; set; }
+    /// <summary>RAM cleaner areas; null = each area's default.</summary>
+    public List<string>? MemAreas { get; set; }
+    /// <summary>Clean automatically when RAM use reaches this percent (0 = off).</summary>
+    public int MemAutoPercent { get; set; }
+    /// <summary>Clean automatically every N minutes (0 = off).</summary>
+    public int MemAutoMinutes { get; set; }
+    public bool TrayRamPercent { get; set; }
     public bool AutoUpdate { get; set; } = true;
     public string? SkippedVersion { get; set; }
     public DateTime LastUpdateCheck { get; set; }

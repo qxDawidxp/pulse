@@ -260,6 +260,7 @@
                     <NativeMenu>
                         <NativeMenuItem Header="Show Pulse" Click="TrayShow_Click"/>
                         <NativeMenuItem Header="Mini overlay" Click="TrayOverlay_Click"/>
+                        <NativeMenuItem Header="Clean memory" Click="TrayClean_Click"/>
                         <NativeMenuItemSeparator/>
                         <NativeMenuItem Header="Quit" Click="TrayQuit_Click"/>
                     </NativeMenu>

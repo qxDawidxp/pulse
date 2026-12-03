@@ -35,6 +35,7 @@ Pulse updates itself: when a new version is out it asks you, then downloads it, 
   When the culprit starts by itself at sign-in (like HyperX NGENUITY), untick **Starts automatically when you sign in** right on the finding.
 
   **Copy report** puts the findings on your clipboard to paste into Discord or a forum.
+- **RAM Cleaner**: free memory in one click, like Mem Reduct: apps' working sets, system file cache, standby and modified lists, registry cache, combining identical pages (Linux: page cache, dentries/inodes, compaction). Auto-clean above a RAM % or on a timer, RAM % in the tray icon, `Ctrl+Shift+F1` from inside a game. The game you're playing is never trimmed.
 - **My PC**: CPU, motherboard, BIOS, each RAM stick with its speed, GPUs and driver, monitors and refresh rate, drives (NVMe/SSD/HDD), and the gaming settings people usually change (Game Mode, Game Bar recording, mouse acceleration, Sticky Keys shortcut, GPU scheduling). **Copy specs** for Discord or a forum.
 - **Game Boost**: tick the apps you don't need while gaming and close them in one click (choices are remembered), give the game high CPU priority, and switch power plans/profiles.
 - **Storage**:
@@ -45,7 +46,7 @@ Pulse updates itself: when a new version is out it asks you, then downloads it, 
 - **Mini overlay**: a small always-on-top bar (CPU / RAM / GPU / temperature / ping) for borderless and windowed games. On Windows, `Ctrl+Shift+O` toggles it from inside a game.
 - **Settings**: language (English, Polski, Español, Français), update speed, start with your PC, keep running in the tray, ping server, auto-update.
 
-Keyboard: `Ctrl+1…8` pages · `Ctrl+F` search · `Delete` end task · `Esc` close details · `Ctrl+O` overlay · `F5` refresh.
+Keyboard: `Ctrl+1…9` pages · `Ctrl+F` search · `Delete` end task · `Esc` close details · `Ctrl+O` overlay · `F5` refresh.
 
 ## Light on resources
 
