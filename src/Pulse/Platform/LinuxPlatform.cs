@@ -755,7 +755,7 @@ internal sealed partial class LinuxPlatform : IPlatform
         {
             if (!on) { File.Delete(SelfAutostart); return null; }
             Directory.CreateDirectory(UserAutostart);
-            File.WriteAllText(SelfAutostart, $"[Desktop Entry]\nType=Application\nName=Pulse\nExec=\"{Environment.ProcessPath}\" --minimized\nX-GNOME-Autostart-enabled=true\n");
+            File.WriteAllText(SelfAutostart, $"[Desktop Entry]\nType=Application\nName=Pulse\nExec=\"{SelfExe.Path}\" --minimized\nX-GNOME-Autostart-enabled=true\n");
             return null;
         }
         catch (Exception ex) { return ex.Message; }
@@ -942,7 +942,7 @@ internal sealed partial class LinuxPlatform : IPlatform
         return skip;
     }
 
-    public void RestartAsAdmin() { }
+    public string? RestartAsAdmin() => "";
     public void OpenFolder(string path) => Shell.Start("xdg-open", $"\"{path}\"");
 
     public void RevealFile(string path)

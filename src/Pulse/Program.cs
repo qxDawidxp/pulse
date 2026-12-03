@@ -11,11 +11,18 @@ internal static class Program
     public static int Main(string[] args)
     {
         Args = args;
+        SelfExe.Hold();
         Updater.CleanupOldVersion();
         L.Load(args.Contains("--selftest") ? "en" : Settings.Load().Language);
         if (args.Contains("--selftest")) return SelfTest.Run(args);
         if (args.Contains("--update-test")) return SelfTest.UpdateTest();
         if (args.Contains("--community-test")) return SelfTest.CommunityTest();
+        if (args.Contains("--where-test"))   // test hook: reports the exe's current path after the file was moved
+        {
+            Thread.Sleep(4000);
+            if (Arg("--out") is { } f) File.WriteAllText(f, $"start: {Environment.ProcessPath}\nnow:   {SelfExe.Path}\n");
+            return 0;
+        }
         NativeLibs.Setup();
         try
         {

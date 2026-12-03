@@ -620,7 +620,7 @@ internal sealed unsafe partial class WinPlatform : IPlatform
         try
         {
             using var k = Registry.CurrentUser.CreateSubKey(RunKey, true);
-            if (on) k.SetValue("Pulse", $"\"{Environment.ProcessPath}\" --minimized");
+            if (on) k.SetValue("Pulse", $"\"{SelfExe.Path}\" --minimized");
             else k.DeleteValue("Pulse", false);
             return null;
         }
@@ -890,14 +890,21 @@ internal sealed unsafe partial class WinPlatform : IPlatform
 
     public HashSet<string> ScanExclusions(string root) => new();
 
-    public void RestartAsAdmin()
+    public string? RestartAsAdmin()
     {
+        var exe = SelfExe.Path;
+        if (exe == null || !File.Exists(exe)) return L.T("Couldn't find where Pulse is running from.");
         try
         {
-            Process.Start(new ProcessStartInfo(Environment.ProcessPath!) { UseShellExecute = true, Verb = "runas" })?.Dispose();
-            Environment.Exit(0);
+            Process.Start(new ProcessStartInfo(exe) { UseShellExecute = true, Verb = "runas", WorkingDirectory = Path.GetDirectoryName(exe) })?.Dispose();
+            return null;
         }
-        catch { /* the user said no */ }
+        catch (System.ComponentModel.Win32Exception ex) when (ex.NativeErrorCode == 1223) { return ""; }   // the user said no
+        catch (Exception ex)
+        {
+            Log.Error(ex);
+            return ex.Message;
+        }
     }
 
     public void OpenFolder(string path) => Shell.Start("explorer.exe", $"\"{path}\"");

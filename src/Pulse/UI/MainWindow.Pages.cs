@@ -621,7 +621,7 @@ public partial class MainWindow
         // The whole window is rebuilt in the new language by restarting Pulse.
         try
         {
-            Process.Start(new ProcessStartInfo(Environment.ProcessPath!, "--open Settings") { UseShellExecute = false })?.Dispose();
+            Process.Start(new ProcessStartInfo(SelfExe.Path!, "--open Settings") { UseShellExecute = false })?.Dispose();
             QuitApp();
         }
         catch (Exception ex) { Log.Error(ex); }

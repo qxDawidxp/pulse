@@ -46,7 +46,8 @@ public interface IPlatform
     List<DriveRow> Drives();
     HashSet<string> ScanExclusions(string root);
 
-    void RestartAsAdmin();
+    /// <summary>Starts an elevated copy. null = it started (now quit); "" = the user said no; otherwise the problem.</summary>
+    string? RestartAsAdmin();
     void OpenFolder(string path);
     void RevealFile(string path);
     void OpenUrl(string url);

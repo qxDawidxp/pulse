@@ -32,6 +32,8 @@ public partial class MainWindow : Window
         Translator.Apply(this);
         if (ProcList.ContextMenu != null) Translator.Apply(ProcList.ContextMenu);
         _plat.Ping.Host = _settings.PingHost;
+        // the exe may have been moved since "start with your PC" was turned on: point it at where Pulse is now
+        if (!Program.Args.Contains("--shot") && _plat.StartsWithSystem) _plat.SetStartsWithSystem(true);
 
         CardCpu.Setup(L.T("CPU"), Palette.Bone);
         CardRam.Setup(L.T("MEMORY (RAM)"), Palette.Violet);
@@ -509,7 +511,14 @@ public partial class MainWindow : Window
         _overlay.Show();
     }
 
-    void Admin_Click(object? sender, RoutedEventArgs e) => _plat.RestartAsAdmin();
+    void Admin_Click(object? sender, RoutedEventArgs e) => RestartAsAdmin();
+
+    async void RestartAsAdmin()
+    {
+        var err = _plat.RestartAsAdmin();
+        if (err == null) { QuitApp(); return; }
+        if (err.Length > 0) await Dialog.Info(this, L.T("Restart as admin"), err);
+    }
 
     // ===================================================== updates
 

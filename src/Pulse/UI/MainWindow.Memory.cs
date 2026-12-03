@@ -194,7 +194,7 @@ public partial class MainWindow
             Note(use, win
                 ? L.T("Without admin Pulse can only trim your apps' memory. Restart as admin to also clean the system cache and standby list.")
                 : L.T("Cleaning memory on Linux needs root. Start Pulse with sudo to use it."), Palette.Amber);
-            if (win) use.Children.Add(Btn(L.T("Restart as admin"), _plat.RestartAsAdmin));
+            if (win) use.Children.Add(Btn(L.T("Restart as admin"), RestartAsAdmin));
         }
         p.Add(Wrap(use));
 

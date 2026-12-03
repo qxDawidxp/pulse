@@ -87,7 +87,7 @@ public static class Updater
     public static async Task<string?> InstallAsync(UpdateInfo info, IProgress<double> progress)
     {
         if (info.AssetUrl == null) return L.T("This release has no download for your system yet.");
-        var exe = Environment.ProcessPath;
+        var exe = SelfExe.Path;
         if (exe == null) return L.T("Couldn't find where Pulse is running from.");
         string dir = Path.GetDirectoryName(exe)!;
         string tmp = Path.Combine(dir, Path.GetFileName(exe) + ".download");
