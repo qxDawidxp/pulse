@@ -475,7 +475,8 @@ internal sealed unsafe partial class WinPlatform : IPlatform
         AddFolder(list, Environment.GetFolderPath(Environment.SpecialFolder.Startup), Registry.CurrentUser, "HKCU", L.T("Startup folder · you"), true);
         AddFolder(list, Environment.GetFolderPath(Environment.SpecialFolder.CommonStartup), Registry.LocalMachine, "HKLM", L.T("Startup folder · all users"), IsAdmin);
         AddAppx(list);
-        foreach (var it in list) it.Icon = it.Key.StartsWith("Appx|") ? null : Icon(ExePath(it.Command), "");
+        AddTasks(list, IsAdmin);
+        foreach (var it in list) it.Icon = it.Key.StartsWith("Appx|") ? null : Icon(it.Key.StartsWith("Task|") ? it.Match : ExePath(it.Command), "");
         return list.OrderBy(i => i.Name, StringComparer.OrdinalIgnoreCase).ToList();
     }
 
@@ -537,7 +538,7 @@ internal sealed unsafe partial class WinPlatform : IPlatform
                     if (tk?.GetValue("State") is not int state) continue;
                     int us = pfn.LastIndexOf('_');
                     string pkg = us > 0 ? pfn[..us] : pfn, pub = us > 0 ? pfn[(us + 1)..] : "";
-                    string name = pkg.Contains('.') ? pkg[(pkg.IndexOf('.') + 1)..] : pkg;
+                    string name = AppxDisplayName(pkg, pub) ?? (pkg.Contains('.') ? pkg[(pkg.IndexOf('.') + 1)..] : pkg);
                     list.Add(new StartupItem
                     {
                         Name = name, Command = L.F($"Microsoft Store app · {pfn}"), Where = L.T("Store app · you"),
@@ -548,6 +549,35 @@ internal sealed unsafe partial class WinPlatform : IPlatform
             }
         }
         catch { }
+    }
+
+    /// <summary>
+    /// Apps that start through Task Scheduler at sign-in or boot (OneDrive, updaters, some launchers). Windows' own tasks
+    /// under \Microsoft\ are left out; the Debloat page covers the ones worth turning off.
+    /// </summary>
+    static void AddTasks(List<StartupItem> list, bool admin)
+    {
+        try
+        {
+            foreach (var (path, (enabled, xml)) in AllTasks())
+            {
+                if (path.StartsWith(@"\Microsoft\", StringComparison.OrdinalIgnoreCase)) continue;
+                if (!Regex.IsMatch(xml, "<(LogonTrigger|BootTrigger)>")) continue;
+                var cmd = Regex.Match(xml, "<Command>([^<]+)</Command>");
+                if (!cmd.Success) continue;
+                string exe = Environment.ExpandEnvironmentVariables(WebUtility.HtmlDecode(cmd.Groups[1].Value).Trim().Trim('"'));
+                string name = path[(path.LastIndexOf('\\') + 1)..];
+                name = Regex.Replace(name, @"[-_ ]?S-1-5-21-[\d-]+$|[-_ ]?\{[0-9A-Fa-f-]{36}\}$", "").Trim();
+                bool system = Regex.IsMatch(xml, @"<UserId>(S-1-5-18|SYSTEM|NT AUTHORITY\\SYSTEM)</UserId>", RegexOptions.IgnoreCase)
+                              || Regex.IsMatch(xml, "<RunLevel>HighestAvailable</RunLevel>");
+                list.Add(new StartupItem
+                {
+                    Name = name, Command = exe, Where = L.T("Scheduled task"), Match = exe,
+                    Key = "Task|" + path, CanChange = admin || !system, Enabled = enabled,
+                });
+            }
+        }
+        catch (Exception ex) { Log.Error(ex); }
     }
 
     /// <summary>Best-effort target of a .lnk file (the first absolute .exe path stored in it).</summary>
@@ -577,6 +607,14 @@ internal sealed unsafe partial class WinPlatform : IPlatform
 
     public string? SetStartup(StartupItem it, bool enable)
     {
+        if (it.Key.StartsWith("Task|"))
+        {
+            var (code, o, e) = Shell.RunFull("schtasks.exe", $"/Change /TN \"{it.Key[5..]}\" {(enable ? "/Enable" : "/Disable")}", 20000);
+            if (code != 0)
+                return IsAdmin ? FirstLines(o + e, 3) : L.T("Windows needs admin rights to change this one. Use 'Restart as admin' in the sidebar.");
+            it.Enabled = enable;
+            return null;
+        }
         var parts = it.Key.Split('|', 3);
         if (parts[0] == "Appx")
         {

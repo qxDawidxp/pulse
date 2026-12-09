@@ -20,6 +20,7 @@ public partial class MainWindow : Window
     List<AppGroup> _apps = new();
     AppGroup? _game;
     string? _autoGameExe;
+    DateTime _autoGameActive;
     string? _powerPlan;
     int _tick;
     string _page = "Overview";
@@ -49,6 +50,8 @@ public partial class MainWindow : Window
 
         bool canElevate = OperatingSystem.IsWindows() && !_plat.IsAdmin;
         AdminBtn.IsVisible = canElevate;
+        NavDebloat.IsVisible = OperatingSystem.IsWindows();
+        SetupLeanRendering();
         SideStatus.Text = _plat.IsAdmin
             ? (OperatingSystem.IsWindows() ? L.T("Running as admin.") : L.T("Running as root."))
             : OperatingSystem.IsWindows()
@@ -111,11 +114,14 @@ public partial class MainWindow : Window
         _last = s;
         _hist.Add(s);
         if (_hist.Count > 90) _hist.RemoveAt(0);
+        SlimHistory();
         _apps = AppGroup.Build(s);
         _game = PickGame();
         FeedSession(s);
         _overlay?.Update(s);
         MemoryTick(s);
+        StartupGuardTick();
+        LeanTick();
         _tick++;
         if (_tick % 60 == 59) _ = RefreshPowerPlanAsync();
         if (Backgrounded) return; // nobody is looking: skip all UI work
@@ -133,14 +139,18 @@ public partial class MainWindow : Window
     {
         if (!string.IsNullOrEmpty(_settings.GameExe))
             return _apps.FirstOrDefault(a => a.Exe.Equals(_settings.GameExe, StringComparison.OrdinalIgnoreCase));
+        int fg = _plat.ForegroundPid();
         if (_autoGameExe != null)
         {
             var g = _apps.FirstOrDefault(a => a.Exe.Equals(_autoGameExe, StringComparison.OrdinalIgnoreCase));
-            if (g != null) return g;
+            // stay with the game through loading screens and alt-tabs, but drop it once it's been idle for a minute
+            if (g != null && GameDetect.Active(g, fg)) _autoGameActive = DateTime.Now;
+            if (g != null && DateTime.Now - _autoGameActive < TimeSpan.FromSeconds(60)) return g;
             _autoGameExe = null;
         }
-        var d = GameDetect.Detect(_apps, _plat.ForegroundPid());
+        var d = GameDetect.Detect(_apps, fg);
         _autoGameExe = d?.Exe;
+        if (d != null) _autoGameActive = DateTime.Now;
         return d;
     }
 
@@ -383,6 +393,7 @@ public partial class MainWindow : Window
         ProcHeader.Classes.Set("compact", Selected != null);
         _detailTick = 0;
         if (Selected != null) _ = RefreshDetailAsync();
+        UpdateDetStartup();
     }
 
     void DetailClose_Click(object? sender, RoutedEventArgs e) => ProcList.SelectedItem = null;
@@ -441,6 +452,7 @@ public partial class MainWindow : Window
         PageBoost.IsVisible = page == "Boost";
         PageMyPc.IsVisible = page == "MyPc";
         PageMemory.IsVisible = page == "Memory";
+        PageDebloat.IsVisible = page == "Debloat";
         PageStorage.IsVisible = page == "Storage";
         PageStartup.IsVisible = page == "Startup";
         PageSettings.IsVisible = page == "Settings";
@@ -452,6 +464,7 @@ public partial class MainWindow : Window
             case "Boost": UpdateBoost(true); await ShowPowerPlansAsync(); break;
             case "MyPc": await ShowMyPcAsync(false); break;
             case "Memory": ShowMemoryPage(); break;
+            case "Debloat": await ShowDebloatAsync(false); break;
             case "Storage": ShowStorage(); break;
             case "Startup": await LoadStartupAsync(); break;
             case "Settings": RefreshSettingsPage(); break;
@@ -464,8 +477,9 @@ public partial class MainWindow : Window
     {
         base.OnKeyDown(e);
         bool ctrl = e.KeyModifiers.HasFlag(KeyModifiers.Control) || e.KeyModifiers.HasFlag(KeyModifiers.Meta);
-        RadioButton[] nav = { NavOverview, NavProcesses, NavDoctor, NavBoost, NavMemory, NavMyPc, NavStorage, NavStartup, NavSettings };
+        RadioButton[] nav = { NavOverview, NavProcesses, NavDoctor, NavBoost, NavMemory, NavMyPc, NavStorage, NavStartup, NavDebloat, NavSettings };
         if (ctrl && e.Key >= Key.D1 && e.Key <= Key.D9) { nav[e.Key - Key.D1].IsChecked = true; e.Handled = true; }
+        else if (ctrl && e.Key == Key.D0) { NavSettings.IsChecked = true; e.Handled = true; }
         else if (ctrl && e.Key == Key.F) { NavProcesses.IsChecked = true; SearchBox.Focus(); e.Handled = true; }
         else if (ctrl && e.Key == Key.O) { ToggleOverlay(); e.Handled = true; }
         else if (e.Key == Key.Delete && _page == "Processes" && Selected != null && !(SearchBox.IsFocused)) { _ = EndSelected(false); e.Handled = true; }
@@ -476,6 +490,7 @@ public partial class MainWindow : Window
             else if (_page == "Startup") _ = LoadStartupAsync();
             else if (_page == "Boost") UpdateBoost(true);
             else if (_page == "MyPc") _ = ShowMyPcAsync(true);
+            else if (_page == "Debloat") _ = ShowDebloatAsync(true);
             e.Handled = true;
         }
     }
@@ -512,6 +527,14 @@ public partial class MainWindow : Window
     }
 
     void Admin_Click(object? sender, RoutedEventArgs e) => RestartAsAdmin();
+
+    async void Feedback_Click(object? sender, RoutedEventArgs e)
+    {
+        string os = _last != null ? _plat.Hardware(_last).Os : Environment.OSVersion.ToString();
+        _settings.InstallId ??= Guid.NewGuid().ToString();
+        _settings.Save();
+        await FeedbackWindow.Show(this, os, _settings.InstallId);
+    }
 
     async void RestartAsAdmin()
     {
@@ -580,7 +603,7 @@ public partial class MainWindow : Window
         await Task.Delay(1500);
         RadioButton? rb = page switch
         {
-            "Processes" => NavProcesses, "Doctor" => NavDoctor, "Boost" => NavBoost, "Storage" => NavStorage, "MyPc" => NavMyPc, "Memory" => NavMemory,
+            "Processes" => NavProcesses, "Doctor" => NavDoctor, "Boost" => NavBoost, "Storage" => NavStorage, "MyPc" => NavMyPc, "Memory" => NavMemory, "Debloat" => NavDebloat,
             "Startup" => NavStartup, "Settings" => NavSettings, _ => NavOverview,
         };
         rb.IsChecked = true;

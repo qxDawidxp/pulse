@@ -38,6 +38,11 @@ public interface IPlatform
     string? SetPowerPlan(PowerPlan p);
     string? AddPerformancePlan();
 
+    /// <summary>Debloat page items with their current state (empty where the platform has none).</summary>
+    List<DebloatItem> DebloatItems();
+    /// <summary>Removes / turns off (clean = true) or undoes one item. Returns a problem to show, or null.</summary>
+    string? ApplyDebloat(DebloatItem item, bool clean);
+
     List<MemArea> MemoryAreas();
     MemStats MemoryStats();
     /// <summary>Frees memory from the chosen areas. Never trims the processes in <paramref name="skip"/> (the game). Returns a problem to show, or null.</summary>
@@ -77,12 +82,37 @@ public static class Shell
             };
             using var p = Process.Start(psi)!;
             var o = p.StandardOutput.ReadToEndAsync();
+            _ = p.StandardError.ReadToEndAsync();
             if (!p.WaitForExit(timeoutMs)) { try { p.Kill(); } catch { } return (-1, ""); }
             return (p.ExitCode, o.Result);
         }
         catch
         {
             return (-1, "");
+        }
+    }
+
+    /// <summary>Runs a command hidden and returns exit code, output and error output (code -1 on failure or timeout).</summary>
+    public static (int Code, string Output, string Error) RunFull(string file, string args, int timeoutMs = 8000)
+    {
+        try
+        {
+            var psi = new ProcessStartInfo(file, args)
+            {
+                RedirectStandardOutput = true,
+                RedirectStandardError = true,
+                UseShellExecute = false,
+                CreateNoWindow = true,
+            };
+            using var p = Process.Start(psi)!;
+            var o = p.StandardOutput.ReadToEndAsync();
+            var e = p.StandardError.ReadToEndAsync();
+            if (!p.WaitForExit(timeoutMs)) { try { p.Kill(true); } catch { } return (-1, "", L.T("It took too long and was stopped.")); }
+            return (p.ExitCode, o.Result, e.Result);
+        }
+        catch (Exception ex)
+        {
+            return (-1, "", ex.Message);
         }
     }
 
@@ -167,8 +197,11 @@ public sealed class StartupItem : Notifier
     public bool Enabled { get => _enabled; set { _enabled = value; N(nameof(Enabled)); } }
 
     /// <summary>True if this entry is what starts <paramref name="a"/> (same exe, same install folder, or same Store package).</summary>
-    public bool Launches(AppGroup a)
+    public bool Launches(AppGroup a) => Launches(a.Exe, a.Path);
+
+    public bool Launches(string exe, string? path)
     {
+        var a = (Exe: exe, Path: path);
         if (Match.Length == 0) return false;
         if (Match.StartsWith("appx:"))
         {

@@ -22,6 +22,8 @@
                 </StackPanel>
 
                 <StackPanel DockPanel.Dock="Bottom" Spacing="8">
+                    <Button Content="Feedback &amp; ideas" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Click="Feedback_Click"
+                            ToolTip.Tip="Send the developer an idea or tell them what's broken"/>
                     <Button Content="Mini overlay" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Click="Overlay_Click"
                             ToolTip.Tip="A small always-on-top bar with CPU, RAM, GPU and ping (Ctrl+O). Works over borderless/windowed games."/>
                     <Button x:Name="AdminBtn" Content="Restart as admin" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Click="Admin_Click"/>
@@ -52,6 +54,9 @@
                     </RadioButton>
                     <RadioButton x:Name="NavStartup" Classes="nav" GroupName="nav" Tag="Startup" IsCheckedChanged="Nav_Changed">
                         <StackPanel Orientation="Horizontal"><Path Classes="navicon" Stroke="{Binding $parent[RadioButton].Foreground}" Data="M8,1.5 V7.5 M4.5,3.8 A5.5,5.5 0 1 0 11.5,3.8"/><TextBlock Text="Startup apps"/></StackPanel>
+                    </RadioButton>
+                    <RadioButton x:Name="NavDebloat" Classes="nav" GroupName="nav" Tag="Debloat" IsCheckedChanged="Nav_Changed">
+                        <StackPanel Orientation="Horizontal"><Path Classes="navicon" Stroke="{Binding $parent[RadioButton].Foreground}" Data="M3,4 H13 M6,4 V2.5 H10 V4 M4.5,4 L5.5,14 H10.5 L11.5,4 M7,7 V11 M9,7 V11"/><TextBlock Text="Debloat"/></StackPanel>
                     </RadioButton>
                     <RadioButton x:Name="NavSettings" Classes="nav" GroupName="nav" Tag="Settings" IsCheckedChanged="Nav_Changed">
                         <StackPanel Orientation="Horizontal"><Path Classes="navicon" Stroke="{Binding $parent[RadioButton].Foreground}" Data="M2,4 H14 M2,8 H14 M2,12 H14 M5,2.5 V5.5 M10.5,6.5 V9.5 M7,10.5 V13.5"/><TextBlock Text="Settings"/></StackPanel>
@@ -149,6 +154,8 @@
                                     <MenuItem Header="Priority: Below normal" Tag="BelowNormal" Click="Priority_Click"/>
                                     <MenuItem Header="Priority: Low" Tag="Idle" Click="Priority_Click"/>
                                     <Separator/>
+                                    <MenuItem Header="Don't start with Windows" Click="NoStartup_Click"/>
+                                    <Separator/>
                                     <MenuItem Header="Open file location" Click="OpenLocation_Click"/>
                                     <MenuItem Header="Copy path" Click="CopyPath_Click"/>
                                     <MenuItem Header="Search online" Click="SearchOnline_Click"/>
@@ -201,6 +208,12 @@
                                 <ComboBoxItem Content="Low" Tag="Idle"/>
                             </ComboBox>
                         </WrapPanel>
+                        <Border x:Name="DetStartupBox" DockPanel.Dock="Top" Margin="14,0,14,10" Padding="12,8" CornerRadius="8" Background="#1A1816" IsVisible="False">
+                            <StackPanel Spacing="4">
+                                <CheckBox x:Name="DetStartup" Content="Starts automatically when you sign in" Click="DetStartup_Click"/>
+                                <TextBlock x:Name="DetStartupNote" Classes="sub" FontSize="12.5" TextWrapping="Wrap"/>
+                            </StackPanel>
+                        </Border>
                         <ScrollViewer>
                             <StackPanel Margin="16,0,16,16" Spacing="14">
                                 <Border Background="#1A1816" CornerRadius="8" Padding="12,10">
@@ -614,6 +627,22 @@
                 </Border>
             </DockPanel>
 
+            <!-- Debloat -->
+            <ScrollViewer x:Name="PageDebloat" IsVisible="False">
+                <StackPanel Margin="20,18,20,16" Spacing="12" MaxWidth="1000" HorizontalAlignment="Left">
+                    <DockPanel LastChildFill="False">
+                        <StackPanel>
+                            <TextBlock Classes="title" Text="Debloat Windows"/>
+                            <TextBlock Classes="sub" Margin="0,4,0,0" TextWrapping="Wrap" MaxWidth="760" HorizontalAlignment="Left"
+                                       Text="Remove the apps, ads, tracking and background extras Windows comes with. Every item says what it is and how safe it is to remove, and everything can be undone."/>
+                        </StackPanel>
+                        <Button DockPanel.Dock="Right" Content="Re-check" Click="DebloatRefresh_Click" VerticalAlignment="Center"/>
+                    </DockPanel>
+                    <TextBlock x:Name="DebloatStatus" TextWrapping="Wrap" FontWeight="SemiBold"/>
+                    <StackPanel x:Name="DebloatPanel" Spacing="12"/>
+                </StackPanel>
+            </ScrollViewer>
+
             <!-- RAM Cleaner -->
             <ScrollViewer x:Name="PageMemory" IsVisible="False">
                 <StackPanel Margin="20,18,20,16" Spacing="12" MaxWidth="1000" HorizontalAlignment="Left">
@@ -707,7 +736,7 @@
                     <Border Classes="card">
                         <StackPanel Spacing="8">
                             <TextBlock Text="KEYBOARD SHORTCUTS" Classes="cardtitle" Margin="0"/>
-                            <TextBlock Classes="sub" LineHeight="21" Text="Ctrl+1 … Ctrl+9  switch pages&#10;Ctrl+F  search processes&#10;Delete  end the selected app&#10;Esc  close the detail panel&#10;Ctrl+O  mini overlay&#10;Ctrl+Shift+O  mini overlay from inside a game (Windows)&#10;Ctrl+Shift+F1  clean memory from anywhere (Windows)&#10;F5  re-scan (Lag Doctor) / refresh"/>
+                            <TextBlock Classes="sub" LineHeight="21" Text="Ctrl+1 … Ctrl+9, Ctrl+0  switch pages&#10;Ctrl+F  search processes&#10;Delete  end the selected app&#10;Esc  close the detail panel&#10;Ctrl+O  mini overlay&#10;Ctrl+Shift+O  mini overlay from inside a game (Windows)&#10;Ctrl+Shift+F1  clean memory from anywhere (Windows)&#10;F5  re-scan (Lag Doctor) / refresh"/>
                         </StackPanel>
                     </Border>
                     <Border Classes="card">

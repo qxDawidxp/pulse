@@ -555,6 +555,9 @@ public partial class MainWindow
     {
         StartupStatus.Text = L.T("Loading…");
         var items = await Task.Run(_plat.Startup);
+        EnforceBlocked(items);
+        _startupCache = items;
+        _startupAt = DateTime.Now;
         StartupList.ItemsSource = items;
         int on = items.Count(i => i.Enabled);
         StartupStatus.Text = L.F($"{on} of {items.Count} startup apps are on.") +
@@ -565,7 +568,7 @@ public partial class MainWindow
     {
         if (sender is not CheckBox cb || cb.DataContext is not StartupItem it) return;
         bool want = cb.IsChecked == true;
-        var err = _plat.SetStartup(it, want);
+        var err = SetStartupKept(it, want);
         if (err != null)
         {
             cb.IsChecked = it.Enabled;

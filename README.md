@@ -42,11 +42,13 @@ Pulse updates itself: when a new version is out it asks you, then downloads it, 
   - **Apps & games**: every program plus Steam, Epic, Flatpak, Snap and system packages, with *measured* sizes.
   - **Explore drive**: a fast parallel scan with folder drill-down, the biggest files and space per file type.
   - **Cleanup**: Recycle Bin/Trash, temp files, shader caches, crash dumps, update leftovers and app caches.
-- **Startup apps**: turn apps that launch at sign-in on or off, including Microsoft Store apps.
+- **Startup apps**: turn apps that launch at sign-in on or off, including Microsoft Store apps and Task Scheduler entries. Pulse keeps them off even if an app turns itself back on, and you can also do it from the Processes page ("Don't start with Windows").
+- **Debloat** (Windows): remove preinstalled apps, ads, telemetry, background extras, useless services and hidden disk hogs (hibernation file, reserved storage, old update files). Every item explains what it is and how safe it is to remove; one click cleans up everything marked safe, and everything can be undone.
 - **Mini overlay**: a small always-on-top bar (CPU / RAM / GPU / temperature / ping) for borderless and windowed games. On Windows, `Ctrl+Shift+O` toggles it from inside a game.
+- **Feedback & ideas**: a sidebar button to send the developer ideas or bug reports (only what you type is sent).
 - **Settings**: language (English, Polski, Español, Français), update speed, start with your PC, keep running in the tray, ping server, auto-update.
 
-Keyboard: `Ctrl+1…9` pages · `Ctrl+F` search · `Delete` end task · `Esc` close details · `Ctrl+O` overlay · `F5` refresh.
+Keyboard: `Ctrl+1…9, Ctrl+0` pages · `Ctrl+F` search · `Delete` end task · `Esc` close details · `Ctrl+O` overlay · `F5` refresh.
 
 ## Light on resources
 

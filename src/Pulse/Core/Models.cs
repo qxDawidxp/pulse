@@ -283,6 +283,12 @@ public sealed class Settings
     /// <summary>Clean automatically every N minutes (0 = off).</summary>
     public int MemAutoMinutes { get; set; }
     public bool TrayRamPercent { get; set; }
+    /// <summary>Startup entries the user turned off; Pulse turns them off again if the app re-enables itself.</summary>
+    public List<string> BlockedStartup { get; set; } = new();
+    /// <summary>Debloat items whose apps Pulse removed, so they can still be reinstalled from the Debloat page.</summary>
+    public List<string> DebloatRemoved { get; set; } = new();
+    /// <summary>Game sessions this PC has shared with the community stats.</summary>
+    public int SharedSessions { get; set; }
     public bool AutoUpdate { get; set; } = true;
     public string? SkippedVersion { get; set; }
     public DateTime LastUpdateCheck { get; set; }

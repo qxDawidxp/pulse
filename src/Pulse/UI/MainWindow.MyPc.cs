@@ -30,9 +30,9 @@ public partial class MainWindow
     }
 
     /// <summary>Startup entries for Lag Doctor's "starts automatically" switch; refreshed at most once a minute.</summary>
-    void RefreshStartupCache()
+    void RefreshStartupCache(bool force = false)
     {
-        if (_startupCache != null && DateTime.Now - _startupAt < TimeSpan.FromMinutes(1)) return;
+        if (!force && _startupCache != null && DateTime.Now - _startupAt < TimeSpan.FromMinutes(1)) return;
         _startupAt = DateTime.Now;
         Task.Run(() =>
         {
@@ -42,7 +42,10 @@ public partial class MainWindow
         {
             if (t.Result == null) return;
             _startupCache = t.Result;
+            EnforceBlocked(t.Result);
             if (_page == "Doctor") UpdateDoctor();
+            if (_page == "Processes") UpdateDetStartup();
+            if (_page == "Debloat" && _debloat != null && !_debloatBusy) BuildDebloat();
         }, TaskScheduler.FromCurrentSynchronizationContext());
     }
 
@@ -59,7 +62,7 @@ public partial class MainWindow
     {
         if (sender is not CheckBox { Tag: Finding { Startup: { } it } } cb) return;
         bool want = cb.IsChecked == true;
-        var err = _plat.SetStartup(it, want);
+        var err = SetStartupKept(it, want);
         if (err != null)
         {
             it.Enabled = !want;

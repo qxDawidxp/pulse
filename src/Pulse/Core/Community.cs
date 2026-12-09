@@ -47,6 +47,10 @@ public sealed class CommunityGroup
 public sealed class CommunityStats
 {
     public CommunityGroup? SameGpu, SameRam, Everyone;
+    /// <summary>Different PCs that have reported this game (null on older servers).</summary>
+    public int? ReportedPcs;
+    /// <summary>PCs needed before any stats are shown, so nobody can be singled out.</summary>
+    public int MinGroup = 3;
 }
 
 /// <summary>Client for the opt-in community stats server (server/ in the repo, runs on Cloudflare).</summary>
@@ -115,11 +119,34 @@ public static class Community
                     TopIssue = e.TryGetProperty("top_issue", out var t) && t.ValueKind == JsonValueKind.String ? t.GetString() : null,
                 };
             }
-            return new CommunityStats { SameGpu = G("same_gpu"), SameRam = G("same_ram"), Everyone = G("everyone") };
+            return new CommunityStats
+            {
+                SameGpu = G("same_gpu"), SameRam = G("same_ram"), Everyone = G("everyone"),
+                ReportedPcs = doc.RootElement.TryGetProperty("reported_pcs", out var rp) && rp.ValueKind == JsonValueKind.Number ? rp.GetInt32() : null,
+                MinGroup = doc.RootElement.TryGetProperty("min_group", out var mg) && mg.ValueKind == JsonValueKind.Number ? mg.GetInt32() : 3,
+            };
         }
         catch
         {
             return null;
+        }
+    }
+
+    /// <summary>Sends feedback or an idea from the Feedback button. Returns null on success, else the problem.</summary>
+    public static async Task<string?> FeedbackAsync(string kind, string text, string contact, string os, string version, string installId)
+    {
+        try
+        {
+            using var http = Http();
+            static string J(string s) => JsonEncodedText.Encode(s).ToString();
+            var json = $"{{\"kind\":\"{J(kind)}\",\"text\":\"{J(text)}\",\"contact\":\"{J(contact)}\",\"os\":\"{J(os)}\",\"app_version\":\"{J(version)}\",\"install_id\":\"{J(installId)}\"}}";
+            using var resp = await http.PostAsync(Endpoint + "/v1/feedback", new StringContent(json, Encoding.UTF8, "application/json"));
+            if (resp.IsSuccessStatusCode) return null;
+            return (int)resp.StatusCode == 429 ? L.T("You've sent a lot of feedback today. Thanks! Please try again tomorrow.") : L.F($"The server said no ({(int)resp.StatusCode}).");
+        }
+        catch
+        {
+            return L.T("Couldn't reach the server. Check your internet connection and try again.");
         }
     }
 

@@ -25,3 +25,16 @@ CREATE TABLE IF NOT EXISTS reports (
 CREATE INDEX IF NOT EXISTS idx_game_gpu ON reports (game, gpu);
 CREATE INDEX IF NOT EXISTS idx_game_ram ON reports (game, ram_gb);
 CREATE INDEX IF NOT EXISTS idx_install ON reports (install_id);
+
+-- Feedback and ideas sent with the Feedback button. contact is optional and only there if the person typed it.
+CREATE TABLE IF NOT EXISTS feedback (
+  id          INTEGER PRIMARY KEY AUTOINCREMENT,
+  day         TEXT    NOT NULL,          -- YYYY-MM-DD
+  kind        TEXT    NOT NULL,          -- idea | bug | other
+  text        TEXT    NOT NULL,
+  contact     TEXT,
+  os          TEXT,
+  app_version TEXT,
+  install_id  TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_feedback_day ON feedback (day);

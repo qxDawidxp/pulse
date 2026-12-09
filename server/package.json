@@ -4,7 +4,8 @@
   "description": "Anonymous opt-in game performance stats for Pulse (Cloudflare Worker + D1)",
   "scripts": {
     "deploy": "wrangler deploy",
-    "schema": "wrangler d1 execute pulse-community --remote --file=schema.sql"
+    "schema": "wrangler d1 execute pulse-community --remote --file=schema.sql",
+    "feedback": "wrangler d1 execute pulse-community --remote --command \"SELECT id, day, kind, app_version, contact, text FROM feedback ORDER BY id DESC LIMIT 50\""
   },
   "devDependencies": {
     "wrangler": "^4"

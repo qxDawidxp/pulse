@@ -127,6 +127,15 @@ internal static class SelfTest
             var mem2 = plat.MemoryStats();
             sb.AppendLine($"INFO  memory clean ({string.Join(",", memAreas.Where(a => a.Default).Select(a => a.Id))}): freed {Fmt.Bytes(Math.Max(0, mem.PhysUsed - mem2.PhysUsed))} in {sw3.ElapsedMilliseconds} ms{(memErr != null ? ", note: " + memErr : "")}");
 
+            var sw4 = Stopwatch.StartNew();
+            var deb = plat.DebloatItems();
+            var present = deb.Where(d => d.Present).ToList();
+            if (OperatingSystem.IsWindows())
+                Check("debloat", present.Count >= 10, $"{present.Count} items on this PC, {present.Count(d => d.Clean)} already clean, {present.Count(d => d.Recommended && !d.Clean)} recommended to clean, took {sw4.ElapsedMilliseconds} ms");
+            foreach (var d in present.Where(d => !d.Clean).Take(60)) sb.AppendLine($"INFO  debloat [{d.Level}] {d.Name}{(d.Size > 0 ? " " + Fmt.Bytes(d.Size) : "")}");
+            sb.AppendLine("INFO  scheduled-task startup items: " + string.Join(", ", startEntries.Where(i => i.Key.StartsWith("Task|")).Select(i => $"{i.Name} ({(i.Enabled ? "on" : "off")})")));
+            sb.AppendLine("INFO  store startup items: " + string.Join(", ", startEntries.Where(i => i.Key.StartsWith("Appx|")).Select(i => $"{i.Name} ({(i.Enabled ? "on" : "off")})")));
+
             var drives = plat.Drives();
             Check("drives", drives.Count > 0, string.Join(", ", drives.Select(d => $"{d.Title} {d.Detail}")));
             var installed = plat.InstalledApps();

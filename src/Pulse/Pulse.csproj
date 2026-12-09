@@ -8,7 +8,7 @@
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <AssemblyName>Pulse</AssemblyName>
     <RootNamespace>Pulse</RootNamespace>
-    <Version>2.4.1</Version>
+    <Version>2.5.0</Version>
     <Product>Pulse</Product>
     <Description>A friendlier system monitor that tells you why your games lag.</Description>
     <ApplicationIcon>Assets\app.ico</ApplicationIcon>
@@ -25,7 +25,16 @@
     <EventSourceSupport>false</EventSourceSupport>
     <DebugType>none</DebugType>
     <GenerateDocumentationFile>false</GenerateDocumentationFile>
+
+    <!-- Lean memory: workstation GC without the background GC thread, and a GC that prefers compacting over growing -->
+    <ServerGarbageCollector>false</ServerGarbageCollector>
+    <ConcurrentGarbageCollection>false</ConcurrentGarbageCollection>
   </PropertyGroup>
+
+  <ItemGroup>
+    <RuntimeHostConfigurationOption Include="System.GC.ConserveMemory" Value="7" />
+    <RuntimeHostConfigurationOption Include="System.GC.RetainVM" Value="false" />
+  </ItemGroup>
 
   <ItemGroup>
     <PackageReference Include="Avalonia" Version="11.3.23" />

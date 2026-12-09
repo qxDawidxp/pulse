@@ -1,10 +1,15 @@
-Pulse 2.4: RAM Cleaner.
+Pulse 2.5: Debloat, stop hidden apps for good, feedback, and a lighter Pulse.
 
-• New RAM Cleaner page: see how much RAM, page file and system cache is in use, and free memory with one click. It shows how much was freed each time.
-• Choose what to clean: apps' working sets, the system file cache, the modified page list, the standby list (low priority or everything), the registry cache, and combining identical pages. On Linux: page cache, dentries and inodes, and memory compaction.
-• The game you're playing is never trimmed, so cleaning from inside a game doesn't make it stutter.
-• Automatic cleaning when RAM goes above a level you pick (75–95%), or on a timer (every 5–60 minutes).
-• Optional RAM % number in the tray icon, a "Clean memory" item in the tray menu, and Ctrl+Shift+F1 to clean from anywhere, even in a game (Windows).
-• Without admin, Pulse trims your apps' memory. Restart as admin to clean the system cache and standby list too. Linux needs root.
-
-• 2.4.1: Restart as admin works again if you moved Pulse to another folder while it was running (for example from Downloads to the Desktop). Updates and "start with your PC" now also follow the file wherever it is, and if restarting fails Pulse tells you why instead of doing nothing.
+• New Debloat page: removes the junk Windows comes with, with a plain-English note on every item saying what it is and how safe it is to remove (SAFE TO REMOVE / IF YOU DON'T USE IT / BETTER TO KEEP). It covers:
+  - preinstalled apps: News, Weather, Bing Search, Widgets, Teams, Phone Link, Copilot, Candy Crush and more
+  - ads and suggestions in Start, the lock screen and Settings
+  - telemetry and tracking: diagnostic data, the DiagTrack service, the CompatTelRunner tasks, Recall, activity history
+  - background extras: Edge starting hidden, Windows uploading updates to strangers
+  - useless services
+  - hidden disk hogs: the hibernation file (often 6+ GB), reserved storage (~7 GB), old update files and the update cache
+  One click cleans up everything marked safe, and every change can be undone on the same page.
+• Processes: apps that start by themselves now have a "Starts automatically when you sign in" switch in the detail panel, and a "Don't start with Windows" right-click option. Pulse remembers your choice and switches it off again if the app turns itself back on.
+• Startup apps now shows real names for Store apps (e.g. "ChatGPT" instead of "Codex") and also finds apps that start through Task Scheduler (like OneDrive).
+• New Feedback & ideas button in the sidebar: send the developer ideas or bug reports straight from Pulse.
+• Lag Doctor no longer mistakes Roblox's hidden tray process for a running game, and the community line now says how many PCs have shared a game so far.
+• Pulse uses less memory: about 10 MB while minimized (was ~85 MB), less CPU while open, and a big drive scan is released after a while in the background.

@@ -20,9 +20,16 @@ public static class GameDetect
         "kwin_x11", "plasmashell", "brave", "chrome", "firefox", "Discord", "discord", "steamwebhelper", "steam", "spotify",
     };
 
+    /// <summary>
+    /// A known game only counts while it's actually being played: in front, drawing with the GPU or holding real memory.
+    /// Roblox, for example, leaves a hidden tray copy running (0% CPU, ~30 MB) that isn't a game session.
+    /// </summary>
+    public static bool Active(AppGroup a, int foregroundPid) =>
+        a.Pids.Contains(foregroundPid) || a.Gpu >= 3 || a.Mem >= 300L * 1024 * 1024;
+
     public static AppGroup? Detect(List<AppGroup> apps, int foregroundPid)
     {
-        var known = apps.Where(a => Known.Contains(a.Exe)).OrderByDescending(a => a.Gpu + a.Cpu).FirstOrDefault();
+        var known = apps.Where(a => Known.Contains(a.Exe) && Active(a, foregroundPid)).OrderByDescending(a => a.Gpu + a.Cpu).FirstOrDefault();
         if (known != null) return known;
         var fg = foregroundPid > 0 ? apps.FirstOrDefault(a => a.Pids.Contains(foregroundPid)) : null;
         if (fg != null && !fg.IsSystem && !NotGames.Contains(fg.Exe) && fg.Gpu >= 10) return fg;

@@ -51,6 +51,7 @@ public partial class MainWindow
         {
             if (!await Community.SendAsync(r)) break; // offline: keep the rest for later
             _settings.PendingReports.Remove(r);
+            _settings.SharedSessions++;
         }
         _settings.Save();
     }
@@ -123,7 +124,11 @@ public partial class MainWindow
             s.SameGpu != null ? (s.SameGpu, L.F($"PCs with your {gpu}")) :
             s.SameRam != null ? (s.SameRam, L.F($"PCs with about {ram} GB of RAM")) :
             s.Everyone != null ? (s.Everyone, L.T("all Pulse users")) : (null, "");
-        if (g == null) return L.F($"Community: not enough reports for {game} yet. Yours will help once you've played for a few minutes.");
+        if (g == null)
+            return s.ReportedPcs is int n
+                ? L.F($"Community: {n} of the {s.MinGroup} PCs needed have shared {game} so far. Stats appear once {s.MinGroup} different PCs have, so nobody can be singled out.")
+                  + (_settings.SharedSessions > 0 ? " " + L.F($"Your PC has shared {_settings.SharedSessions} sessions.") : "")
+                : L.F($"Community: not enough PCs have shared {game} yet. Stats appear once {s.MinGroup} different PCs have, so nobody can be singled out.");
         string issue = g.TopIssue != null ? Community.IssueWord(g.TopIssue) : "";
         return L.F($"Community: on {who}, {game} runs smoothly {g.SmoothPct}% of the time ({g.Pcs} PCs).") +
                (g.TopIssue != null ? " " + L.F($"Most common problem: {issue}.") : "");

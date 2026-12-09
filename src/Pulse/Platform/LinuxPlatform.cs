@@ -943,6 +943,9 @@ internal sealed partial class LinuxPlatform : IPlatform
     }
 
     public string? RestartAsAdmin() => "";
+
+    public List<DebloatItem> DebloatItems() => new();
+    public string? ApplyDebloat(DebloatItem item, bool clean) => L.T("Pulse can't change this one.");
     public void OpenFolder(string path) => Shell.Start("xdg-open", $"\"{path}\"");
 
     public void RevealFile(string path)
