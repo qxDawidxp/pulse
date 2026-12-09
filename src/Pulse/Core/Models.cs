@@ -40,6 +40,10 @@ public sealed class Snapshot
     public double? CpuTempC;
     public ulong RamTotal, RamAvail, CommitUsed, CommitLimit;
     public double PagesIn, KernelMem;
+    /// <summary>Kernel paged pool (resident) and driver/system code in RAM, in bytes (Windows). Linux puts all kernel memory in KernelMem.</summary>
+    public double KernelPaged, DriverMem;
+    /// <summary>CPU spent on hardware interrupts and DPCs (Windows), percent of the whole CPU. Not charged to any process.</summary>
+    public double Interrupts;
     public double DiskActive, DiskBytes;
     public double NetRx, NetTx;
     public double Gpu, GpuEncode;
@@ -163,6 +167,18 @@ public sealed class ProcRow : Notifier
         Cpu = g.Cpu; Mem = g.Mem; Gpu = g.Gpu; Vram = g.Vram; Disk = g.Io; Faults = g.Faults;
         Smooth(g.Cpu, g.Mem, g.Gpu, g.Vram, g.Io, g.Faults);
     }
+
+    /// <summary>A row for memory or CPU that belongs to no process (kernel, shared memory, interrupts), so the list adds up.</summary>
+    public void Special(string name, string sub, string explain, double cpu, long mem)
+    {
+        Pids = new List<int>(); Exe = ""; Path = null; IsSystem = true; IsSpecial = true; Explain = explain;
+        Name = name; Sub = sub; Kind = L.T("System");
+        Cpu = cpu; Mem = mem; Gpu = 0; Vram = 0; Disk = 0; Faults = 0;
+        Smooth(cpu, mem, 0, 0, 0, 0);
+    }
+
+    public bool IsSpecial { get; private set; }
+    public string Explain { get; private set; } = "";
 
     public void From(ProcInfo p)
     {

@@ -214,6 +214,7 @@ public partial class MainWindow : Window
 
     readonly ObservableCollection<ProcRow> _rows = new();
     readonly Dictionary<string, ProcRow> _rowMap = new();
+    RamStrip? _procRam;
     string _sortKey = "Cpu";
     bool _sortDesc = true;
 
@@ -251,6 +252,28 @@ public partial class MainWindow : Window
                 r.From(p);
                 Take(r);
             }
+        // memory and CPU that no process owns get their own rows, so the list adds up to the whole PC
+        var rb = RamBreakdown.From(_last);
+        _procRam ??= new RamStrip();
+        if (ProcRamHost.Content == null) ProcRamHost.Content = _procRam;
+        _procRam.Update(rb);
+        void Special(string key, string name, string sub, string explain, double cpu, long mem)
+        {
+            if (!_rowMap.TryGetValue(key, out var r)) _rowMap[key] = r = new ProcRow { Key = key };
+            r.Special(name, sub, explain, cpu, mem);
+            Take(r);
+        }
+        bool win = OperatingSystem.IsWindows();
+        Special("x:kernel", win ? L.T("Windows kernel and drivers") : L.T("Linux kernel and drivers"), L.T("not a process"),
+            L.T("The core of the operating system and your hardware drivers: graphics, network, sound, mouse, keyboard and RGB software. It can't be closed. Much more than 1 GB usually means a driver is holding a lot of memory, often from peripheral or RGB software."),
+            0, rb.Kernel);
+        Special("x:shared", L.T("Shared between apps"), L.T("not a process"),
+            L.T("Memory used by several processes at once: loaded program code and the buffers that browsers and apps like Discord, Spotify or Steam share between their own processes. No single app owns it, so it isn't counted in any row's Memory. Closing those apps frees it."),
+            0, rb.Shared);
+        if (win)
+            Special("x:interrupts", L.T("Hardware interrupts"), L.T("not a process"),
+                L.T("CPU time spent answering hardware: the mouse, keyboard, network card, USB and sound devices. A few percent is normal; constantly high values usually point to a faulty driver or device."),
+                rb.Interrupts, 0);
         foreach (var k in _rowMap.Keys.Where(k => !seen.Contains(k)).ToList()) _rowMap.Remove(k);
 
         Comparison<ProcRow> cmp = _sortKey switch
@@ -345,6 +368,7 @@ public partial class MainWindow : Window
     async Task EndSelected(bool tree)
     {
         if (Selected is not { } r) { ProcMessage(L.T("Select an app in the list first.")); return; }
+        if (r.IsSpecial) { ProcMessage(L.T("That isn't a process, so it can't be ended.")); return; }
         if (_plat.Protected.Contains(r.Exe))
         {
             await Dialog.Info(this, L.T("Can't end this one"), L.F($"{r.Name} is a core part of the system. Ending it would crash the system or sign you out, so Pulse won't do it."));
@@ -375,6 +399,7 @@ public partial class MainWindow : Window
 
     void ApplyPriority(ProcRow r, string tag)
     {
+        if (r.IsSpecial) { ProcMessage(L.T("That isn't a process, so it has no priority.")); return; }
         var cls = Enum.Parse<ProcessPriorityClass>(tag);
         var (ok, fail, err) = Shell.SetPriority(r.Pids, cls);
         string level = L.T(cls.ToString());
@@ -425,6 +450,20 @@ public partial class MainWindow : Window
     async Task RefreshDetailAsync()
     {
         if (_detailBusy || _last == null || Selected is not { } r) return;
+        DetActions.IsVisible = !r.IsSpecial;
+        if (r.IsSpecial)
+        {
+            DetIcon.Source = null;
+            DetTitle.Text = r.Name;
+            DetSub.Text = L.T("Not a process") + " · " + (r.Mem > 0 ? Fmt.Bytes(r.Mem) : L.F($"{r.Cpu:0.0}% CPU"));
+            DetWhat.Text = r.Explain;
+            DetSafety.Text = L.T("Nothing to end here. It's part of how the PC works.");
+            DetSafety.Foreground = Palette.Sub;
+            DetSections.ItemsSource = null;
+            DetConnTitle.Text = "";
+            DetConns.ItemsSource = null;
+            return;
+        }
         // show the main process of the app (the one using the most memory)
         var main = _last.Procs.Where(p => r.Pids.Contains(p.Pid)).OrderByDescending(p => p.PrivateWs).FirstOrDefault();
         if (main == null) return;

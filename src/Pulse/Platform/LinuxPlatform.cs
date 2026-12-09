@@ -136,9 +136,10 @@ internal sealed partial class LinuxPlatform : IPlatform
         if (_cpuTempPath != null) s.CpuTempC = ReadDouble(_cpuTempPath) / 1000;
 
         // Memory
-        long memTotal = 0, memAvail = 0, commitLimit = 0, committed = 0;
+        long memTotal = 0, memAvail = 0, commitLimit = 0, committed = 0, kernel = 0;
         foreach (var line in ReadLines("/proc/meminfo"))
         {
+            if (line.StartsWith("SUnreclaim:") || line.StartsWith("KernelStack:") || line.StartsWith("PageTables:")) kernel += Kb(line);
             if (line.StartsWith("MemTotal:")) memTotal = Kb(line);
             else if (line.StartsWith("MemAvailable:")) memAvail = Kb(line);
             else if (line.StartsWith("CommitLimit:")) commitLimit = Kb(line);
@@ -146,6 +147,7 @@ internal sealed partial class LinuxPlatform : IPlatform
         }
         s.RamTotal = (ulong)memTotal;
         s.RamAvail = (ulong)memAvail;
+        s.KernelMem = kernel;
         s.CommitLimit = (ulong)commitLimit;
         s.CommitUsed = (ulong)committed;
         foreach (var line in ReadLines("/proc/vmstat"))

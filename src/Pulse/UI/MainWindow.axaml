@@ -121,15 +121,18 @@
             </Grid>
 
             <!-- Processes -->
-            <Grid x:Name="PageProcesses" IsVisible="False" Margin="20,18,20,16" RowDefinitions="Auto,*,Auto" ColumnDefinitions="*,Auto">
+            <Grid x:Name="PageProcesses" IsVisible="False" Margin="20,18,20,16" RowDefinitions="Auto,Auto,*,Auto" ColumnDefinitions="*,Auto">
                 <DockPanel Grid.ColumnSpan="2" Margin="0,0,0,12" LastChildFill="False">
                     <TextBlock Classes="title" Text="Processes" VerticalAlignment="Center"/>
                     <Button DockPanel.Dock="Right" Classes="danger" Content="End task" Click="EndTask_Click" Margin="14,0,0,0" ToolTip.Tip="Delete key"/>
-                    <CheckBox DockPanel.Dock="Right" x:Name="ShowSystemCheck" Content="Show system processes" Margin="18,0,0,0" IsCheckedChanged="ProcFilter_Changed"/>
+                    <CheckBox DockPanel.Dock="Right" x:Name="ShowSystemCheck" Content="Show system processes" IsChecked="True" Margin="18,0,0,0" IsCheckedChanged="ProcFilter_Changed"/>
                     <CheckBox DockPanel.Dock="Right" x:Name="GroupCheck" Content="Group by app" IsChecked="True" Margin="18,0,0,0" IsCheckedChanged="Group_Changed"/>
                     <TextBox DockPanel.Dock="Right" x:Name="SearchBox" Width="250" Watermark="Search apps…  (Ctrl+F)" TextChanged="Search_Changed"/>
                 </DockPanel>
-                <Border Grid.Row="1" Classes="card" Padding="2">
+                <Border Grid.Row="1" Grid.ColumnSpan="2" Classes="card" Padding="14,10" Margin="0,0,0,12">
+                    <ContentControl x:Name="ProcRamHost"/>
+                </Border>
+                <Border Grid.Row="2" Classes="card" Padding="2">
                     <DockPanel>
                         <Grid DockPanel.Dock="Top" x:Name="ProcHeader" ColumnDefinitions="*,Auto,80,95,75,Auto,Auto,95">
                             <Button Classes="th" x:Name="ThName" Tag="Name" Content="Name" Click="Sort_Click"/>
@@ -185,7 +188,7 @@
                 </Border>
 
                 <!-- Process detail panel -->
-                <Border Grid.Row="1" Grid.Column="1" x:Name="DetailPanel" Classes="card" Width="410" Margin="12,0,0,0" Padding="0" IsVisible="False">
+                <Border Grid.Row="2" Grid.Column="1" x:Name="DetailPanel" Classes="card" Width="410" Margin="12,0,0,0" Padding="0" IsVisible="False">
                     <DockPanel>
                         <Grid DockPanel.Dock="Top" ColumnDefinitions="Auto,*,Auto" Margin="16,14,10,8">
                             <Image x:Name="DetIcon" Width="32" Height="32" Margin="0,0,12,0" VerticalAlignment="Center"/>
@@ -195,7 +198,7 @@
                             </StackPanel>
                             <Button Grid.Column="2" Content="✕" Padding="10,4" Click="DetailClose_Click" VerticalAlignment="Top" ToolTip.Tip="Close (Esc)"/>
                         </Grid>
-                        <WrapPanel DockPanel.Dock="Top" Margin="14,0,14,10" ItemSpacing="6" LineSpacing="6">
+                        <WrapPanel DockPanel.Dock="Top" x:Name="DetActions" Margin="14,0,14,10" ItemSpacing="6" LineSpacing="6">
                             <Button Classes="danger" Content="End task" Click="EndTask_Click" Padding="12,5"/>
                             <Button Content="End tree" Click="EndTree_Click" Padding="12,5" ToolTip.Tip="Also ends everything this process started"/>
                             <Button Content="Open location" Click="OpenLocation_Click" Padding="12,5"/>
@@ -256,7 +259,7 @@
                         </ScrollViewer>
                     </DockPanel>
                 </Border>
-                <TextBlock Grid.Row="2" Grid.ColumnSpan="2" x:Name="ProcStatus" Classes="sub" Margin="4,10,0,0" TextTrimming="CharacterEllipsis"/>
+                <TextBlock Grid.Row="3" Grid.ColumnSpan="2" x:Name="ProcStatus" Classes="sub" Margin="4,10,0,0" TextTrimming="CharacterEllipsis"/>
             </Grid>
 
             <!-- Lag Doctor -->

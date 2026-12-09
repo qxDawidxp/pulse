@@ -20,7 +20,7 @@ See [CHANGELOG.md](CHANGELOG.md) for what changed in every version. Each [releas
 ## What it does
 
 - **Overview**: live CPU (clock speed, temperature on Linux), RAM (with swapping rate), GPU (temperature, power, fan, VRAM), disk, network and ping, plus the heaviest apps right now.
-- **Processes**: apps grouped like Task Manager, with GPU, VRAM, disk and "swapping" columns and heat-map colouring. **Click any app** for everything about it:
+- **Processes**: a bar showing where every GB of RAM goes (apps, Windows, shared memory, kernel and drivers, free), plus rows for the parts that aren't a process, so it always adds up. Apps grouped like Task Manager, with GPU, VRAM, disk and "swapping" columns and heat-map colouring. **Click any app** for everything about it:
   - what it is and whether it's safe to end (a built-in guide to ~170 common programs, plus the services it runs, the package or publisher it belongs to and the app that started it, so almost nothing shows as "unknown")
   - command line, user, parent, start time, 32/64-bit, file version
   - memory breakdown, GPU and video-encoder use, threads, handles/open files

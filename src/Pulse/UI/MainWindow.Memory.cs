@@ -18,6 +18,7 @@ public partial class MainWindow
     long _cleanTotal;
     readonly List<(ProgressBar bar, TextBlock text, Func<MemStats, (double frac, string text)?> get)> _memBars = new();
     TextBlock? _memResult;
+    RamStrip? _memRam;
     Button? _memCleanBtn;
     int _trayPct = -1;
     WindowIcon? _trayOriginal;
@@ -137,6 +138,7 @@ public partial class MainWindow
     void UpdateMemoryPage()
     {
         if (!_memBuilt) return;
+        if (_last != null) _memRam?.Update(RamBreakdown.From(_last));
         MemStats st;
         try { st = _plat.MemoryStats(); } catch { return; }
         foreach (var (bar, text, get) in _memBars)
@@ -159,6 +161,8 @@ public partial class MainWindow
 
         // ---- live usage + clean button
         var use = Card(L.T("MEMORY"));
+        _memRam = new RamStrip { Margin = new Thickness(0, 0, 0, 8) };
+        use.Children.Add(_memRam);
         void Bar(string label, Func<MemStats, (double, string)?> get, bool thick = false)
         {
             var g = new Grid { ColumnDefinitions = new ColumnDefinitions("190,*,230") };

@@ -37,6 +37,7 @@ internal sealed unsafe partial class WinPlatform : IPlatform
     // ------------------------------------------------------------------ sampling
 
     readonly Pdh _q = new();
+    readonly IntPtr _cPp, _cDrv, _cSysCode, _cIntr, _cDpc;
     readonly IntPtr _cCpu, _cPerf, _cPagesIn, _cNpp, _cDiskIdle, _cDiskBytes, _cNetRx, _cNetTx, _cGpuEng, _cGpuProcMem, _cGpuAdapterMem;
     readonly Nvml _nv = new();
     readonly Dictionary<int, RawProc> _prev = new();
@@ -59,6 +60,11 @@ internal sealed unsafe partial class WinPlatform : IPlatform
         _cPerf = _q.Add(@"\Processor Information(_Total)\% Processor Performance");
         _cPagesIn = _q.Add(@"\Memory\Pages Input/sec");
         _cNpp = _q.Add(@"\Memory\Pool Nonpaged Bytes");
+        _cPp = _q.Add(@"\Memory\Pool Paged Resident Bytes");
+        _cDrv = _q.Add(@"\Memory\System Driver Resident Bytes");
+        _cSysCode = _q.Add(@"\Memory\System Code Resident Bytes");
+        _cIntr = _q.Add(@"\Processor(_Total)\% Interrupt Time");
+        _cDpc = _q.Add(@"\Processor(_Total)\% DPC Time");
         _cDiskIdle = _q.Add(@"\PhysicalDisk(_Total)\% Idle Time");
         _cDiskBytes = _q.Add(@"\PhysicalDisk(_Total)\Disk Bytes/sec");
         _cNetRx = _q.Add(@"\Network Interface(*)\Bytes Received/sec");
@@ -93,6 +99,9 @@ internal sealed unsafe partial class WinPlatform : IPlatform
         s.CommitUsed = m.ullTotalPageFile - m.ullAvailPageFile;
         s.PagesIn = Pdh.Value(_cPagesIn);
         s.KernelMem = Pdh.Value(_cNpp, true);
+        s.KernelPaged = Pdh.Value(_cPp, true);
+        s.DriverMem = Pdh.Value(_cDrv, true) + Pdh.Value(_cSysCode, true);
+        s.Interrupts = Math.Clamp(Pdh.Value(_cIntr) + Pdh.Value(_cDpc), 0, 100);
         s.DiskActive = Math.Clamp(100 - Pdh.Value(_cDiskIdle), 0, 100);
         s.DiskBytes = Pdh.Value(_cDiskBytes);
         double rx = 0, tx = 0;
