@@ -46,6 +46,30 @@ public static class Updater
         return h;
     }
 
+    /// <summary>
+    /// Each GitHub release lists only its own changes, so someone jumping from 2.3 to 2.5 would miss 2.4. Gather the notes
+    /// of every release newer than this one (newest first) for the "What's new" box.
+    /// </summary>
+    static async Task AddSkippedNotesAsync(HttpClient http, UpdateInfo info)
+    {
+        try
+        {
+            using var doc = JsonDocument.Parse(await http.GetStringAsync($"https://api.github.com/repos/{Repo}/releases?per_page=30"));
+            var parts = new List<string>();
+            foreach (var rel in doc.RootElement.EnumerateArray())
+            {
+                if (rel.TryGetProperty("draft", out var d) && d.GetBoolean()) continue;
+                if (rel.TryGetProperty("prerelease", out var pre) && pre.GetBoolean()) continue;
+                var t = rel.GetProperty("tag_name").GetString() ?? "";
+                if (!Version.TryParse(t.TrimStart('v', 'V'), out var v) || v <= Current || v > info.Version) continue;
+                var body = rel.TryGetProperty("body", out var b) ? (b.GetString() ?? "").Trim() : "";
+                if (body.Length > 0) parts.Add(body);
+            }
+            if (parts.Count > 1) info.Notes = string.Join("\n\n", parts);
+        }
+        catch { /* keep the latest release's notes */ }
+    }
+
     /// <summary>Returns a newer release (or null when up to date), or an error if GitHub couldn't be reached.</summary>
     public static async Task<(UpdateInfo? Info, string? Error)> CheckAsync()
     {
@@ -64,6 +88,7 @@ public static class Updater
                 Notes = r.TryGetProperty("body", out var b) ? b.GetString() ?? "" : "",
                 PageUrl = r.TryGetProperty("html_url", out var u) ? u.GetString() ?? "" : $"https://github.com/{Repo}/releases/latest",
             };
+            await AddSkippedNotesAsync(http, info);
             foreach (var a in r.GetProperty("assets").EnumerateArray())
             {
                 var name = a.GetProperty("name").GetString();

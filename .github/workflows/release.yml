@@ -92,6 +92,13 @@ jobs:
           sha256sum Pulse-windows-x64.exe Pulse-linux-x64 > SHA256SUMS.txt
           cat SHA256SUMS.txt
 
+      - name: Check the release notes are for this version
+        run: |
+          # RELEASE_NOTES.md holds only this release's changes (the full history is in CHANGELOG.md).
+          # Its first line must name the version, so old notes are never published again by mistake.
+          v="${GITHUB_REF_NAME#v}"
+          head -1 RELEASE_NOTES.md | grep -q "Pulse $v" || { echo "RELEASE_NOTES.md first line must start with 'Pulse $v'"; exit 1; }
+
       - name: Publish release
         env:
           GH_TOKEN: ${{ github.token }}

@@ -15,6 +15,8 @@ Pulse updates itself: when a new version is out it asks you, then downloads it, 
 >
 > **Linux:** needs an X11 or XWayland desktop and glibc 2.35+ (Ubuntu 22.04, Debian 12, Fedora 36, Arch and newer). GPU details need an NVIDIA (driver) or AMD card. Power profiles need `power-profiles-daemon`.
 
+See [CHANGELOG.md](CHANGELOG.md) for what changed in every version. Each [release](https://github.com/qxDawidxp/pulse/releases) lists only its own changes.
+
 ## What it does
 
 - **Overview**: live CPU (clock speed, temperature on Linux), RAM (with swapping rate), GPU (temperature, power, fan, VRAM), disk, network and ping, plus the heaviest apps right now.
