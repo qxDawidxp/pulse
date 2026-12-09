@@ -68,6 +68,10 @@ public partial class MainWindow : Window
             _ = Task.Delay(4000).ContinueWith(_ => LoadSpecsAsync(), TaskScheduler.FromCurrentSynchronizationContext());
             await LoopAsync();
         };
+        Activated += (_, _) =>
+        {
+            if (_pendingUpdate is { } u && !_updateDialogOpen && !Backgrounded) _ = ShowUpdatePromptAsync(u);
+        };
         Closing += (_, e) =>
         {
             if (_settings.CloseToTray && !_quitting)
@@ -255,7 +259,21 @@ public partial class MainWindow : Window
             "Kind" => (a, b) => string.Compare(a.Kind, b.Kind, StringComparison.Ordinal),
             _ => (a, b) => a.SortValue(_sortKey).CompareTo(b.SortValue(_sortKey)),
         };
-        visible.Sort((a, b) => _sortDesc ? cmp(b, a) : cmp(a, b));
+        // Name breaks ties so the many apps sitting at 0% keep a fixed order instead of shuffling every refresh.
+        visible.Sort((a, b) =>
+        {
+            int c = _sortDesc ? cmp(b, a) : cmp(a, b);
+            if (c == 0) c = string.Compare(a.Name, b.Name, StringComparison.OrdinalIgnoreCase);
+            return c != 0 ? c : string.CompareOrdinal(a.Key, b.Key);
+        });
+        // While the mouse is over the list (or its menu is open) nothing moves, so you can click what you aimed at.
+        bool paused = ProcList.IsPointerOver || ProcList.ContextMenu?.IsOpen == true;
+        if (paused)
+        {
+            var still = new HashSet<ProcRow>(visible);
+            var current = new HashSet<ProcRow>(_rows);
+            visible = _rows.Where(still.Contains).Concat(visible.Where(r => !current.Contains(r))).ToList();
+        }
         // Re-ordering the list can drop the selection, so hold on to it.
         var sel = Selected;
         _syncing = true;
@@ -266,7 +284,8 @@ public partial class MainWindow : Window
 
         if (_procStatusUntil < DateTime.Now)
             ProcStatus.Text = L.F($"{_last.ProcessCount} processes · {_apps.Count} apps · CPU {_last.Cpu:0}% · RAM {_last.RamUsedPct:0}% · GPU {_last.Gpu:0}%") + "   ·   " +
-                              L.T("Click an app for details · right-click for options · 'Swapping' = waiting on the disk because RAM is full");
+                              (paused ? L.T("Order paused while your mouse is over the list")
+                                      : L.T("Click an app for details · right-click for options · 'Swapping' = waiting on the disk because RAM is full"));
     }
 
     /// <summary>Makes the collection match the wanted order with the fewest changes (keeps selection and scroll).</summary>
@@ -547,11 +566,13 @@ public partial class MainWindow : Window
 
     async Task AutoUpdateLoopAsync()
     {
-        try { await Task.Delay(TimeSpan.FromSeconds(Program.Args.Contains("--updated") ? 60 : 15), _cts.Token); } catch { return; }
+        if (Program.Arg("--shot") != null) return;
+        // check right away every time Pulse opens (just long enough for the window to draw), then every 3 hours
+        try { await Task.Delay(TimeSpan.FromSeconds(1.5), _cts.Token); } catch { return; }
         while (!_cts.IsCancellationRequested)
         {
-            if (_settings.AutoUpdate && DateTime.Now - _settings.LastUpdateCheck > TimeSpan.FromHours(11)) await CheckForUpdateAsync(manual: false);
-            try { await Task.Delay(TimeSpan.FromHours(12), _cts.Token); } catch { return; }
+            if (_settings.AutoUpdate) await CheckForUpdateAsync(manual: false);
+            try { await Task.Delay(TimeSpan.FromHours(3), _cts.Token); } catch { return; }
         }
     }
 
@@ -576,7 +597,22 @@ public partial class MainWindow : Window
         }
         UpdateStatus.Text = L.F($"Pulse {info.Version} is available.");
         if (!manual && _settings.SkippedVersion == info.Version.ToString()) return;
-        if (!IsVisible) ShowFromTray();
+        if (!manual && Backgrounded)
+        {
+            // Pulse is in the tray or minimized (e.g. started with Windows): ask the moment the window is opened
+            _pendingUpdate = info;
+            SetTrayTip(L.F($"Pulse {info.Version} is available. Open Pulse to update."));
+            return;
+        }
+        await ShowUpdatePromptAsync(info);
+    }
+
+    UpdateInfo? _pendingUpdate;
+
+    async Task ShowUpdatePromptAsync(UpdateInfo info)
+    {
+        if (_updateDialogOpen) return;
+        _pendingUpdate = null;
         _updateDialogOpen = true;
         var choice = await UpdatePrompt.Show(this, info);
         _updateDialogOpen = false;

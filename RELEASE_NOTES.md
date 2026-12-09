@@ -13,3 +13,5 @@ Pulse 2.5: Debloat, stop hidden apps for good, feedback, and a lighter Pulse.
 • New Feedback & ideas button in the sidebar: send the developer ideas or bug reports straight from Pulse.
 • Lag Doctor no longer mistakes Roblox's hidden tray process for a running game, and the community line now says how many PCs have shared a game so far.
 • Pulse uses less memory: about 10 MB while minimized (was ~85 MB), less CPU while open, and a big drive scan is released after a while in the background.
+
+• 2.5.1: Pulse checks for updates the moment you open it (and every 3 hours), so the update prompt shows up straight away. If Pulse is in the tray, it asks as soon as you open the window. The process list no longer jumps around: apps at the same usage keep a fixed order, the order follows smoothed values instead of every flicker, and nothing moves while your mouse is over the list.

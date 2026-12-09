@@ -161,6 +161,7 @@ public sealed class ProcRow : Notifier
         Sub = g.Pids.Count > 1 ? Plural(g.Pids.Count) : "";
         Kind = g.IsSystem ? L.T("System") : L.T("App");
         Cpu = g.Cpu; Mem = g.Mem; Gpu = g.Gpu; Vram = g.Vram; Disk = g.Io; Faults = g.Faults;
+        Smooth(g.Cpu, g.Mem, g.Gpu, g.Vram, g.Io, g.Faults);
     }
 
     public void From(ProcInfo p)
@@ -170,13 +171,25 @@ public sealed class ProcRow : Notifier
         Sub = $"PID {p.Pid}";
         Kind = p.IsSystem ? L.T("System") : L.T("App");
         Cpu = p.Cpu; Mem = p.PrivateWs; Gpu = p.Gpu; Vram = p.Vram; Disk = p.IoBytes; Faults = p.HardFaults;
+        Smooth(p.Cpu, p.PrivateWs, p.Gpu, p.Vram, p.IoBytes, p.HardFaults);
+    }
+
+    // Sorting uses smoothed values, so an app whose CPU flickers 1% ↔ 3% doesn't jump up and down the list every second.
+    double _sCpu = -1, _sMem, _sGpu, _sVram, _sDisk, _sFaults;
+
+    void Smooth(double cpu, double mem, double gpu, double vram, double disk, double faults)
+    {
+        if (_sCpu < 0) { _sCpu = cpu; _sMem = mem; _sGpu = gpu; _sVram = vram; _sDisk = disk; _sFaults = faults; return; }
+        const double a = 0.25;
+        _sCpu += a * (cpu - _sCpu); _sMem += a * (mem - _sMem); _sGpu += a * (gpu - _sGpu);
+        _sVram += a * (vram - _sVram); _sDisk += a * (disk - _sDisk); _sFaults += a * (faults - _sFaults);
     }
 
     static string Plural(int n) => L.F($"{n} processes");
 
     public double SortValue(string key) => key switch
     {
-        "Cpu" => _cpu, "Mem" => _mem, "Gpu" => _gpu, "Vram" => _vram, "Disk" => _disk, "Faults" => _faults, _ => 0,
+        "Cpu" => _sCpu, "Mem" => _sMem, "Gpu" => _sGpu, "Vram" => _sVram, "Disk" => _sDisk, "Faults" => _sFaults, _ => 0,
     };
 }
 
