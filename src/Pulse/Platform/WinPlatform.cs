@@ -197,6 +197,12 @@ internal sealed unsafe partial class WinPlatform : IPlatform
         s.Uptime = TimeSpan.FromMilliseconds(Win.GetTickCount64());
         s.Nv = _nv.Read();
         if (s.Nv != null) { s.GpuName = s.Nv.Name; s.VramTotal = (long)s.Nv.VramTotal; s.VramUsed = (long)s.Nv.VramUsed; }
+        // Windows' per-app GPU memory counter sometimes reports nonsense (22 TB for Medal's video encoder).
+        // No app can use more video memory than the card has, so impossible readings are dropped.
+        long vramCap = s.VramTotal > 0 ? s.VramTotal : 64L << 30;
+        foreach (var p in s.Procs)
+            if (p.Vram < 0 || p.Vram > vramCap) p.Vram = 0;
+        if (s.VramUsed < 0 || s.VramUsed > vramCap) s.VramUsed = 0;
         s.Ping = Ping.Stats();
         return s;
     }

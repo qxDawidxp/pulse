@@ -23,7 +23,7 @@ public sealed class RamStrip : StackPanel
         {
             (Palette.Violet, L.T("Memory that belongs to one app. This is what the Memory column shows.")),
             (Palette.Steel, L.T("Windows' own background processes, like Memory Compression, the antivirus and services. Shown in the list when 'Show system processes' is ticked.")),
-            (Palette.Bone, L.T("Memory used by several processes at once: loaded program code and the buffers that browsers and apps like Discord or Spotify share between their own processes. No single app owns it, so it isn't in any row's Memory.")),
+            (Palette.Bone, L.T("Memory no single process owns: program code and buffers shared between processes (browsers, Discord and Spotify use a lot), memory the graphics driver locks for the GPU, and the tables Windows uses to keep track of memory. Pulse works it out as what's left once everything else is counted, so the total is always exact.")),
             (Palette.Amber, L.T("The core of the operating system and your hardware drivers (graphics, network, mouse and RGB software). It can't be closed. Much more than 1 GB usually means a driver is using a lot.")),
             (Free, L.T("Ready for anything that needs it. Part of it holds recently used files so they open faster, and that part is handed over instantly.")),
         };
@@ -54,7 +54,7 @@ public sealed class RamStrip : StackPanel
         string[] names =
         {
             L.T("Your apps"), OperatingSystem.IsWindows() ? L.T("Windows processes") : L.T("System processes"),
-            L.T("Shared between apps"), L.T("Kernel and drivers"), L.T("Free or cached"),
+            L.T("Shared and other"), L.T("Kernel and drivers"), L.T("Free or cached"),
         };
         for (int i = 0; i < v.Length; i++)
         {

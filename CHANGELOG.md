@@ -2,6 +2,11 @@
 
 Everything that changed in each version of Pulse, newest first. Each release on GitHub lists only its own changes.
 
+## 2.6.1 (13 December 2026)
+
+• Fixed impossible VRAM numbers in Processes (like 22,318 GB for Medal's video encoder). Windows' own counter sometimes misreports them, so Pulse now ignores any reading bigger than your graphics card.
+• The RAM bar's "Shared between apps" is now called "Shared and other", and its explanation lists everything it includes: memory shared between processes, memory the graphics driver locks, and Windows' memory bookkeeping.
+
 ## 2.6.0 (9 December 2026)
 
 • The Processes page now starts with a bar showing where every GB of your RAM goes: your apps, Windows' own processes, memory shared between apps, the kernel and drivers, and what's free. It always adds up to the RAM your PC has. Hover any part for what it means.

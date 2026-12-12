@@ -267,8 +267,8 @@ public partial class MainWindow : Window
         Special("x:kernel", win ? L.T("Windows kernel and drivers") : L.T("Linux kernel and drivers"), L.T("not a process"),
             L.T("The core of the operating system and your hardware drivers: graphics, network, sound, mouse, keyboard and RGB software. It can't be closed. Much more than 1 GB usually means a driver is holding a lot of memory, often from peripheral or RGB software."),
             0, rb.Kernel);
-        Special("x:shared", L.T("Shared between apps"), L.T("not a process"),
-            L.T("Memory used by several processes at once: loaded program code and the buffers that browsers and apps like Discord, Spotify or Steam share between their own processes. No single app owns it, so it isn't counted in any row's Memory. Closing those apps frees it."),
+        Special("x:shared", L.T("Shared memory and other"), L.T("not a process"),
+            L.T("Memory no single process owns, so it isn't in any row's Memory column. Most of it is program code and buffers shared between processes: browsers and apps like Discord, Spotify or Steam run many processes that share memory, and closing them frees it. The rest is memory the graphics driver locks for the GPU and the tables Windows uses to keep track of memory. Pulse works it out as what's left once everything else is counted."),
             0, rb.Shared);
         if (win)
             Special("x:interrupts", L.T("Hardware interrupts"), L.T("not a process"),
